@@ -28,6 +28,16 @@ Single-repo projects run a flat flow — the main agent ("the coordinator") spaw
 | **Agent** | `repo-orchestrator` — subagent, spawns workers in exactly one repo (nested-orchestrator spawn denied) |
 | **Command** | `/tw` — prints the current `.teamwork/state.md` state |
 
+## 🚀 Utility skills
+
+Three standalone skills that work in any repository — not just this one:
+
+- 📝 `readme` — standardize or regenerate a repo's `README.md` into the house format (badges from the manifest, sections from what the repo actually does), grounded in the real contents.
+- 🤖 `pr-description` — draft a concise, evidence-based PR description from the current branch's commits and diff, grounded only in git facts.
+- 🔖 `versioning` — follow semver on every completed change: decide the bump from the change itself (fix = patch, feature = minor, breaking = major), update the files carrying the version, and commit the bump as its own `chore: bump version to X.Y.Z`.
+
+All three appear as available skills after install and are invocable by name, alongside the teamwork skill set.
+
 ## 🚀 Install
 
 **Via OpenCode's plugin manager** (one command — clones the repo and adds it to your global config):
@@ -55,7 +65,7 @@ Then restart OpenCode (or run `/reload`).
 }
 ```
 
-Then skills `teamwork`, `overnight`, and `teamwork-*` appear as available skills, and `/tw` lists the current state.
+Then the teamwork skill set (`teamwork`, `overnight`, `teamwork-*`) and the utility skills (`readme`, `pr-description`, `versioning`) appear as available skills, and `/tw` lists the current state.
 
 ---
 
