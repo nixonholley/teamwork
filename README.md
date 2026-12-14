@@ -6,7 +6,7 @@
 
 ![version](https://img.shields.io/badge/version-0.2.0-blue?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-green?style=flat-square)
-![skills](https://img.shields.io/badge/skills-12-purple?style=flat-square)
+![skills](https://img.shields.io/badge/skills-14-purple?style=flat-square)
 ![agents](https://img.shields.io/badge/agents-2-orange?style=flat-square)
 
 </div>
@@ -23,7 +23,7 @@ Single-repo projects run a flat flow — the main agent ("the coordinator") spaw
 
 | What | Detail |
 |---|---|
-| **Skills** | `teamwork` + 10 role skills + `overnight` (product owner, project manager, team lead, software developer, tester, UI designer, UX designer, business analyst, software architect, QA engineer) |
+| **Skills** | `teamwork` + 10 role skills + `overnight` + `readme` + `pr-description` (product owner, project manager, team lead, software developer, tester, UI designer, UX designer, business analyst, software architect, QA engineer, README standardization, PR descriptions) |
 | **Agent** | `teamwork-worker` — subagent, default worker when you haven't configured one |
 | **Agent** | `repo-orchestrator` — subagent, spawns workers in exactly one repo (nested-orchestrator spawn denied) |
 | **Command** | `/tw` — prints the current `.teamwork/state.md` state |
@@ -164,7 +164,7 @@ npm install
 npm pack      # build a tarball for local install testing
 ```
 
-`src/index.ts` registers skills from `skills/`, the `teamwork-worker` and `repo-orchestrator` agents, and the `/tw` command. To extend the skill set, edit `skills/teamwork/` and `skills/teamwork-*/`; the plugin picks up directories automatically.
+`src/index.ts` registers skills from `skills/`, the `teamwork-worker` and `repo-orchestrator` agents, and the `/tw` command. To extend the skill set, add a directory under `skills/` (e.g. `skills/readme/`, `skills/pr-description/`) and the plugin picks it up automatically; edit `skills/teamwork/` and `skills/teamwork-*/` to change them.
 
 ## ⚠️ Status
 
