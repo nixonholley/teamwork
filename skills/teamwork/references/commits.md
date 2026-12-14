@@ -4,6 +4,8 @@
 
 This policy applies to the coordinator and all ten roles, delegated or independently invoked, whenever they add, modify, or remove code in a Git repository. Include relevant tests, scripts, and configuration in the contribution. Make a local commit for each coherent completed change after appropriate verification and before handing it off as complete. Read-only reviews need no commit; do not create empty commits. A later explicit user instruction such as “leave this uncommitted” overrides this default and belongs in the handoff.
 
+Before any local commit, decide the semver bump size for the completed change and apply it — see [skills/versioning/SKILL.md](../versioning/SKILL.md) for the decision rule (fix = patch, feature = minor, breaking = major). The bump is its own commit — subject `chore: bump version to X.Y.Z` — separate from the feature commit, which comes first.
+
 ## Message format
 
 Follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/#specification):
