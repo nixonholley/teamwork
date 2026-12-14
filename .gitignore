@@ -1,3 +1,5 @@
 node_modules/
 *.tgz
+# Deliberately ignored: the package has no runtime dependencies to pin.
+# Commit it once a dependency exists (e.g. for reproducible npm ci).
 package-lock.json
