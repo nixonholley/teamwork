@@ -1,19 +1,26 @@
 import { readFile, readdir } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import type { Context as PluginContext, Skill } from "@opencode/plugin"
 
-const skillsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "skills")
-
-interface SkillEntry {
+// Minimal structural types for the plugin runtime context (no SDK dependency).
+interface SkillContent {
   id: string
   name: string
   description: string
   path: string
   content: string
 }
+interface Ctx {
+  location: { directory: string }
+  skill: { transform(cb: (editor: any) => unknown): Promise<unknown> }
+  agent: { transform(cb: (editor: { update(id: string, fn: (agent: any) => void): void }) => unknown): Promise<unknown> }
+  command: { transform(cb: (editor: { add(definition: any): void }) => unknown): Promise<unknown> }
+  session: { prompt(input: any): Promise<unknown> }
+}
 
-async function readSkill(dir: string): Promise<SkillEntry> {
+const skillsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "skills")
+
+async function readSkill(dir: string): Promise<SkillContent> {
   const raw = await readFile(path.join(skillsDir, dir, "SKILL.md"), "utf8")
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/)
   if (!match) throw new Error(`${dir}/SKILL.md: missing frontmatter`)
@@ -34,7 +41,7 @@ async function readSkill(dir: string): Promise<SkillEntry> {
 
 export default {
   id: "teamwork",
-  async setup(ctx: PluginContext) {
+  async setup(ctx: Ctx) {
     const dirs = (await readdir(skillsDir, { withFileTypes: true }))
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
@@ -50,7 +57,7 @@ export default {
           description: skill.description,
           path: skill.path,
           content: skill.content,
-        } as Skill.Info)
+        })
       }
     })
 
@@ -75,7 +82,7 @@ export default {
       editor.add({
         name: "tw",
         description: "Show current teamwork state",
-        execute: async ({ sessionID, prompt, delivery }) => {
+        execute: async ({ sessionID, prompt, delivery }: any) => {
           let text = "No .teamwork/state.md found in the current project."
           try {
             const state = await readFile(path.join(ctx.location.directory, ".teamwork", "state.md"), "utf8")
