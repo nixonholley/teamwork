@@ -6,7 +6,7 @@
 
 ![version](https://img.shields.io/badge/version-0.1.1-blue?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-green?style=flat-square)
-![skills](https://img.shields.io/badge/skills-11-purple?style=flat-square)
+![skills](https://img.shields.io/badge/skills-12-purple?style=flat-square)
 ![agents](https://img.shields.io/badge/agents-2-orange?style=flat-square)
 
 </div>
@@ -23,7 +23,7 @@ Single-repo projects run a flat flow — the main agent ("the coordinator") spaw
 
 | What | Detail |
 |---|---|
-| **Skills** | `teamwork` + 10 role skills (product owner, project manager, team lead, software developer, tester, UI designer, UX designer, business analyst, software architect, QA engineer) |
+| **Skills** | `teamwork` + 10 role skills + `overnight` (product owner, project manager, team lead, software developer, tester, UI designer, UX designer, business analyst, software architect, QA engineer) |
 | **Agent** | `teamwork-worker` — subagent, default worker when you haven't configured one |
 | **Agent** | `repo-orchestrator` — subagent, spawns workers in exactly one repo (nested-orchestrator spawn denied) |
 | **Command** | `/tw` — prints the current `.teamwork/state.md` state |
@@ -55,7 +55,7 @@ Then restart OpenCode (or run `/reload`).
 }
 ```
 
-Then skills `teamwork` and `teamwork-*` appear as available skills, and `/tw` lists the current state.
+Then skills `teamwork`, `overnight`, and `teamwork-*` appear as available skills, and `/tw` lists the current state.
 
 ---
 
