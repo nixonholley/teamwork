@@ -30,7 +30,15 @@ Single-repo projects run a flat flow — the main agent ("the coordinator") spaw
 
 ## 🚀 Install
 
-**Local checkout** — point OpenCode at this repo:
+**Via OpenCode's plugin manager** (one command — clones the repo and adds it to your global config):
+
+```bash
+opencode plugin add github:nixonholley/teamwork
+```
+
+Then restart OpenCode (or run `/reload`).
+
+**Alternative — local checkout** (for development):
 
 ```jsonc
 // opencode.json(c) — project or global
@@ -47,7 +55,7 @@ Single-repo projects run a flat flow — the main agent ("the coordinator") spaw
 }
 ```
 
-Then restart OpenCode (or run `/reload`). Skills appear as available skills; `teamwork` drives the workflow.
+Then skills `teamwork` and `teamwork-*` appear as available skills, and `/tw` lists the current state.
 
 ---
 
@@ -73,8 +81,8 @@ flowchart LR
 flowchart TB
     U((You)) --> CO[Coordinator<br/>top-level orchestrator]
 
-    CO --> RO1[repo-orchestrator<br/>catalog repo]
-    CO --> RO2[repo-orchestrator<br/>delta-cluster-infra repo]
+    CO --> RO1[repo-orchestrator 1]
+    CO --> RO2[repo-orchestrator 2]
 
     RO1 --> W1[Worker<br/>role]
     RO1 --> W2[Worker<br/>role]
