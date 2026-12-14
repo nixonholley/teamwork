@@ -4,7 +4,7 @@
 
 **Multi-repo, multi-role AI software delivery — orchestrated by OpenCode, gated by you.**
 
-![version](https://img.shields.io/badge/version-0.2.0-blue?style=flat-square)
+![version](https://img.shields.io/badge/version-0.3.0-blue?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-green?style=flat-square)
 ![skills](https://img.shields.io/badge/skills-14-purple?style=flat-square)
 ![agents](https://img.shields.io/badge/agents-2-orange?style=flat-square)
@@ -168,7 +168,7 @@ npm pack      # build a tarball for local install testing
 
 ## ⚠️ Status
 
-Pre-1.0 (`0.2.0`). Not yet published to npm. Multi-repo flow is documented and registered; a live end-to-end two-stage run is still to be exercised before calling it production-ready.
+Pre-1.0 (`0.3.0`). Not yet published to npm. Multi-repo flow is documented and registered; a live end-to-end two-stage run is still to be exercised before calling it production-ready.
 
 ---
 
