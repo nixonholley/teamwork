@@ -7,11 +7,14 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "files": ["src", "skills"],
-  "dependencies": {
-    "@opencode/plugin": "latest"
-  },
+  "files": [
+    "src",
+    "skills"
+  ],
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.5.1"
   }
 }

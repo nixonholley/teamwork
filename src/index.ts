@@ -1,7 +1,7 @@
 import { readFile, readdir } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { Plugin, Skill } from "@opencode/plugin"
+import type { Context as PluginContext, Skill } from "@opencode/plugin"
 
 const skillsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "skills")
 
@@ -32,9 +32,9 @@ async function readSkill(dir: string): Promise<SkillEntry> {
   }
 }
 
-export default Plugin.define({
+export default {
   id: "teamwork",
-  async setup(ctx) {
+  async setup(ctx: PluginContext) {
     const dirs = (await readdir(skillsDir, { withFileTypes: true }))
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
@@ -45,12 +45,12 @@ export default Plugin.define({
     await ctx.skill.transform((editor) => {
       for (const skill of skills) {
         editor.add({
-          id: Skill.ID.make(skill.id),
-          name: Skill.Name.make(skill.name),
+          id: skill.id,
+          name: skill.name,
           description: skill.description,
-          path: Skill.Info.fields.path.make(skill.path),
+          path: skill.path,
           content: skill.content,
-        })
+        } as Skill.Info)
       }
     })
 
@@ -88,4 +88,4 @@ export default Plugin.define({
       })
     })
   },
-})
+}
