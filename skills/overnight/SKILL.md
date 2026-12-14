@@ -7,6 +7,23 @@ description: "Run the teamwork SDLC with user input only at requirements and des
 
 Use [teamwork](../teamwork/SKILL.md) as the base, with one changed approval policy. Everything in the teamwork skill applies — role routing, multi-repo shape, file ownership, handoffs, commits, and state — except the gate policy below.
 
+## Flow
+
+```mermaid
+flowchart TD
+    A[Intake + planning] --> R[Requirements]
+    R -->|gate: deliverables + checks + open issues| U((You))
+    U -->|approve| D[Design]
+    D -->|gate: deliverables + checks + open issues| U
+    U -->|approve| DEV[Development]
+    DEV --> T[Testing]
+    T --> E[Endgame: state.md + compact report]
+    DEV -.->|external action or hard blocker| U
+    T -.->|external action or hard blocker| U
+```
+
+Only the two ⏸ gates wait for you. Everything after design approval runs coordinator-decided; the dashed edges are the only ways the run stops early.
+
 ## Approval policy
 
 - **Intake and planning**: behave as intake in teamwork. Present the proposed entry stage and walk through intake; this is not a gate.
