@@ -113,6 +113,23 @@ flowchart LR
 
 Every stage ends at a gate: completed deliverables + checks with evidence, unresolved issues, and the proposed next stage — then silence and your approval. No gate → no stage transition.
 
+### Overnight flow
+
+The overnight skill changes the gate policy: only requirements and design wait for you — everything after design runs coordinator-decided, with external actions and hard blockers still stopping for input.
+
+```mermaid
+flowchart TD
+    A[Intake + planning] --> R[Requirements]
+    R -->|gate: deliverables + checks + open issues| U((You))
+    U -->|approve| D[Design]
+    D -->|gate: deliverables + checks + open issues| U
+    U -->|approve| DEV[Development]
+    DEV --> T[Testing]
+    T --> E[Endgame: state.md + compact report]
+    DEV -.->|external action or hard blocker| U
+    T -.->|external action or hard blocker| U
+```
+
 ### Coordinator ↔ state
 
 ```mermaid
