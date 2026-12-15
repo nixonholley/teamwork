@@ -4,7 +4,7 @@
 
 **Multi-repo, multi-role AI software delivery — orchestrated by OpenCode, gated by you.**
 
-![version](https://img.shields.io/badge/version-0.4.1-blue?style=flat-square)
+![version](https://img.shields.io/badge/version-0.5.0-blue?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-green?style=flat-square)
 ![skills](https://img.shields.io/badge/skills-15-purple?style=flat-square)
 ![agents](https://img.shields.io/badge/agents-2-orange?style=flat-square)
@@ -66,6 +66,16 @@ Then restart OpenCode (or run `/reload`).
 ```
 
 Then the teamwork skill set (`teamwork`, `overnight`, `teamwork-*`) and the utility skills (`readme`, `pr-description`, `versioning`) appear as available skills, and `/tw` lists the current state.
+
+**Kilo Code** (experimental): add the plugin to your `kilo.jsonc` config file — the same skills and agents are shared with the OpenCode entrypoint, with the config-hook shapes following Kilo's official docs (plugins are experimental in Kilo). Not yet verified live inside Kilo:
+
+```jsonc
+{
+  "plugin": ["github:nixonholley/teamwork"]
+}
+```
+
+Skills are discovered automatically; the plugin registers the two agents and the `/tw` command via Kilo's `config` hook.
 
 ---
 
@@ -178,7 +188,7 @@ npm pack      # build a tarball for local install testing
 
 ## ⚠️ Status
 
-Pre-1.0 (`0.4.1`). Not yet published to npm. Multi-repo flow is documented and registered; a live end-to-end two-stage run is still to be exercised before calling it production-ready.
+Pre-1.0 (`0.5.0`). Not yet published to npm. Multi-repo flow is documented and registered; a live end-to-end two-stage run is still to be exercised before calling it production-ready.
 
 ---
 

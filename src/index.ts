@@ -1,15 +1,8 @@
-import { readFile, readdir } from "node:fs/promises"
+import { readFile } from "node:fs/promises"
 import path from "node:path"
-import { fileURLToPath } from "node:url"
+import { AGENTS, TW_COMMAND, listSkillDirs, readSkill } from "./shared.ts"
 
 // Minimal structural types for the plugin runtime context (no SDK dependency).
-interface SkillContent {
-  id: string
-  name: string
-  description: string
-  path: string
-  content: string
-}
 interface Ctx {
   location: { directory: string }
   skill: { transform(cb: (editor: any) => unknown): Promise<unknown> }
@@ -18,34 +11,10 @@ interface Ctx {
   session: { prompt(input: any): Promise<unknown> }
 }
 
-const skillsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "skills")
-
-async function readSkill(dir: string): Promise<SkillContent> {
-  const raw = await readFile(path.join(skillsDir, dir, "SKILL.md"), "utf8")
-  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/)
-  if (!match) throw new Error(`${dir}/SKILL.md: missing frontmatter`)
-  const fields: Record<string, string> = {}
-  for (const line of match[1].split(/\r?\n/)) {
-    const idx = line.indexOf(":")
-    if (idx === -1) continue
-    fields[line.slice(0, idx).trim()] = line.slice(idx + 1).trim().replace(/^["']|["']$/g, "")
-  }
-  return {
-    id: fields.name ?? dir,
-    name: fields.name ?? dir,
-    description: fields.description ?? "",
-    path: path.join(skillsDir, dir, "SKILL.md"),
-    content: match[2],
-  }
-}
-
 export default {
   id: "teamwork",
   async setup(ctx: Ctx) {
-    const dirs = (await readdir(skillsDir, { withFileTypes: true }))
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      .sort()
+    const dirs = await listSkillDirs()
 
     const skills = await Promise.all(dirs.map(readSkill))
 
@@ -62,16 +31,14 @@ export default {
     })
 
     await ctx.agent.transform((editor) => {
-      editor.update("teamwork-worker", (agent) => {
-        agent.description = "Role worker for teamwork assignments"
-        agent.mode = "subagent"
-        agent.system = "You are a teamwork role worker. Read your assigned role skill and brief; work only within your assigned stage, scope, repository, and file ownership; follow the local commit policy for code changes. Never spawn agents, change stages, or edit .teamwork/state.md. Return the compact handoff report with structured verification blocks."
-      })
-
+      for (const [name, def] of Object.entries(AGENTS)) {
+        editor.update(name, (agent) => {
+          agent.description = def.description
+          agent.mode = def.mode
+          agent.system = def.system
+        })
+      }
       editor.update("repo-orchestrator", (agent) => {
-        agent.description = "Per-repo orchestrator for teamwork multi-repo projects"
-        agent.mode = "subagent"
-        agent.system = "You are a per-repo orchestrator for a teamwork multi-repo project. You own one repository, not the project. Read your repo brief and the role skills it names; spawn teamwork-worker subagents for your repository; enforce per-repo file ownership and the local commit policy (including exclusive staging/commit slot within the repository); report outcomes, evidence, and blockers back up with structured verification blocks. Never spawn other orchestrators, edit .teamwork/state.md, approve stage transitions, or write outside your repo. Never silently finish; escalate blockers to the top-level orchestrator."
         agent.permissions = [
           { action: "subagent", resource: "repo-orchestrator", effect: "deny" },
         ]
@@ -80,8 +47,8 @@ export default {
 
     await ctx.command.transform((editor) => {
       editor.add({
-        name: "tw",
-        description: "Show current teamwork state",
+        name: TW_COMMAND.name,
+        description: TW_COMMAND.description,
         execute: async ({ sessionID, prompt, delivery }: any) => {
           let text = "No .teamwork/state.md found in the current project."
           try {
