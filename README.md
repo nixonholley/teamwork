@@ -6,7 +6,7 @@
 
 ![version](https://img.shields.io/badge/version-0.5.0-blue?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-green?style=flat-square)
-![skills](https://img.shields.io/badge/skills-15-purple?style=flat-square)
+![skills](https://img.shields.io/badge/skills-16-purple?style=flat-square)
 ![agents](https://img.shields.io/badge/agents-2-orange?style=flat-square)
 
 </div>
@@ -23,20 +23,21 @@ Single-repo projects run a flat flow — the main agent ("the coordinator") spaw
 
 | What | Detail |
 |---|---|
-| **Skills** | `teamwork` + 10 role skills + `overnight` + `readme` + `pr-description` + `versioning` (product owner, project manager, team lead, software developer, tester, UI designer, UX designer, business analyst, software architect, QA engineer, README standardization, PR descriptions, versioning) |
+| **Skills** | `teamwork` + 10 role skills + `overnight` + `readme` + `pr-description` + `versioning` + `conventional-branch` (product owner, project manager, team lead, software developer, tester, UI designer, UX designer, business analyst, software architect, QA engineer, README standardization, PR descriptions, versioning, conventional branch naming) |
 | **Agent** | `teamwork-worker` — subagent, default worker when you haven't configured one |
 | **Agent** | `repo-orchestrator` — subagent, spawns workers in exactly one repo (nested-orchestrator spawn denied) |
 | **Command** | `/tw` — prints the current `.teamwork/state.md` state |
 
 ## 🚀 Utility skills
 
-Three standalone skills that work in any repository — not just this one:
+Four standalone skills that work in any repository — not just this one:
 
 - 📝 `readme` — standardize or regenerate a repo's `README.md` into the house format (badges from the manifest, sections from what the repo actually does), grounded in the real contents.
 - 🤖 `pr-description` — draft a concise, evidence-based PR description from the current branch's commits and diff, grounded only in git facts.
 - 🔖 `versioning` — follow semver on every completed change: decide the bump from the change itself (fix = patch, feature = minor, breaking = major), update the files carrying the version, and commit the bump as its own `chore: bump version to X.Y.Z`.
+- 🌿 `conventional-branch` — name branches following the Conventional Branch 1.1.0 spec: purpose prefixes (`feature/`, `bugfix/`, `hotfix/`, `release/`, `chore/`), strict lowercase kebab-case descriptions, and a copy-paste-ready workflow.
 
-All three appear as available skills after install and are invocable by name, alongside the teamwork skill set.
+All four appear as available skills after install and are invocable by name, alongside the teamwork skill set.
 
 ## 🚀 Install
 
@@ -65,7 +66,7 @@ Then restart OpenCode (or run `/reload`).
 }
 ```
 
-Then the teamwork skill set (`teamwork`, `overnight`, `teamwork-*`) and the utility skills (`readme`, `pr-description`, `versioning`) appear as available skills, and `/tw` lists the current state.
+Then the teamwork skill set (`teamwork`, `overnight`, `teamwork-*`) and the utility skills (`readme`, `pr-description`, `versioning`, `conventional-branch`) appear as available skills, and `/tw` lists the current state.
 
 **Kilo Code** (experimental): add the plugin to your `kilo.jsonc` config file — the same skills and agents are shared with the OpenCode entrypoint, with the config-hook shapes following Kilo's official docs (plugins are experimental in Kilo). Not yet verified live inside Kilo:
 
@@ -184,7 +185,7 @@ npm install
 npm pack      # build a tarball for local install testing
 ```
 
-`src/index.ts` registers skills from `skills/`, the `teamwork-worker` and `repo-orchestrator` agents, and the `/tw` command. To extend the skill set, add a directory under `skills/` (e.g. `skills/readme/`, `skills/pr-description/`, `skills/versioning/`) and the plugin picks it up automatically; edit `skills/teamwork/` and `skills/teamwork-*/` to change them.
+`src/index.ts` registers skills from `skills/`, the `teamwork-worker` and `repo-orchestrator` agents, and the `/tw` command. To extend the skill set, add a directory under `skills/` (e.g. `skills/readme/`, `skills/pr-description/`, `skills/versioning/`, `skills/conventional-branch/`) and the plugin picks it up automatically; edit `skills/teamwork/` and `skills/teamwork-*/` to change them.
 
 ## ⚠️ Status
 
