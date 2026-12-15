@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🤝 opencode-teamwork
+# 🤝 teamwork
 
 **Multi-repo, multi-role AI software delivery — orchestrated by OpenCode, gated by you.**
 
@@ -13,7 +13,7 @@
 
 ---
 
-`opencode-teamwork` is an [OpenCode](https://opencode.ai) plugin that installs the **teamwork** skill set — a coordinated, stage-gated SDLC where one agent orchestrates a team of role-based agents, with every stage boundary paused for your explicit approval.
+`teamwork` is an [OpenCode](https://opencode.ai) plugin that installs the **teamwork** skill set — a coordinated, stage-gated SDLC where one agent orchestrates a team of role-based agents, with every stage boundary paused for your explicit approval.
 
 Single-repo projects run a flat flow — the main agent ("the coordinator") spawns workers directly. Multi-repo projects run a two-tier flow — a top-level coordinator spawns **one `repo-orchestrator` per repo**, and each repo orchestrator spawns workers inside its own repo.
 
@@ -50,7 +50,7 @@ opencode plugin add github:nixonholley/teamwork
 **Kilo Code** (experimental — mirrors the OpenCode command once the package is published):
 
 ```bash
-kilo plugin opencode-teamwork
+kilo plugin teamwork
 ```
 
 Then restart your client (or run `/reload`).
@@ -62,14 +62,14 @@ Both load the same `skills/` directory and agent definitions.
 ```jsonc
 // opencode.json(c) — project or global
 {
-  "plugins": ["./path/to/opencode-teamwork"]
+  "plugins": ["./path/to/teamwork"]
 }
 ```
 
 ```jsonc
 // kilo.jsonc — project or global
 {
-  "plugin": ["./path/to/opencode-teamwork/src/kilo.ts"]
+  "plugin": ["./path/to/teamwork/src/kilo.ts"]
 }
 ```
 
@@ -78,14 +78,14 @@ Both load the same `skills/` directory and agent definitions.
 ```jsonc
 // opencode.json(c)
 {
-  "plugins": ["opencode-teamwork"]
+  "plugins": ["teamwork"]
 }
 ```
 
 ```jsonc
 // kilo.jsonc
 {
-  "plugin": ["opencode-teamwork"]
+  "plugin": ["teamwork"]
 }
 ```
 
