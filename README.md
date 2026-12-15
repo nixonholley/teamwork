@@ -41,15 +41,23 @@ All four appear as available skills after install and are invocable by name, alo
 
 ## 🚀 Install
 
-**Via OpenCode's plugin manager** (one command — clones the repo and adds it to your global config):
+**OpenCode** (one command — clones the repo and adds it to your global config):
 
 ```bash
 opencode plugin add github:nixonholley/teamwork
 ```
 
-Then restart OpenCode (or run `/reload`).
+**Kilo Code** (experimental — mirrors the OpenCode command once the package is published):
 
-**Alternative — local checkout** (for development):
+```bash
+kilo plugin opencode-teamwork
+```
+
+Then restart your client (or run `/reload`).
+
+Both load the same `skills/` directory and agent definitions.
+
+**Local checkout** (for development, either client):
 
 ```jsonc
 // opencode.json(c) — project or global
@@ -58,25 +66,32 @@ Then restart OpenCode (or run `/reload`).
 }
 ```
 
+```jsonc
+// kilo.jsonc — project or global
+{
+  "plugin": ["./path/to/opencode-teamwork/src/kilo.ts"]
+}
+```
+
 **Published package** (when available):
 
 ```jsonc
+// opencode.json(c)
 {
   "plugins": ["opencode-teamwork"]
 }
 ```
 
-Then the teamwork skill set (`teamwork`, `overnight`, `teamwork-*`) and the utility skills (`readme`, `pr-description`, `versioning`, `conventional-branch`) appear as available skills, and `/tw` lists the current state.
-
-**Kilo Code** (experimental): add the plugin to your `kilo.jsonc` config file — the same skills and agents are shared with the OpenCode entrypoint, with the config-hook shapes following Kilo's official docs (plugins are experimental in Kilo). Not yet verified live inside Kilo:
-
 ```jsonc
+// kilo.jsonc
 {
-  "plugin": ["github:nixonholley/teamwork"]
+  "plugin": ["opencode-teamwork"]
 }
 ```
 
-Skills are discovered automatically; the plugin registers the two agents and the `/tw` command via Kilo's `config` hook.
+Then the teamwork skill set (`teamwork`, `overnight`, `teamwork-*`) and the utility skills (`readme`, `pr-description`, `versioning`, `conventional-branch`) appear as available skills, and `/tw` lists the current state.
+
+**Kilo Code** — the same skills and agents are shared with the OpenCode entrypoint, with the config-hook shapes following Kilo's official docs (plugins are experimental in Kilo). Skills are discovered automatically; the plugin registers the two agents and the `/tw` command via Kilo's `config` hook. Not yet verified live inside Kilo.
 
 ---
 
