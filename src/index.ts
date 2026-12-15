@@ -11,9 +11,7 @@ interface Ctx {
   session: { prompt(input: any): Promise<unknown> }
 }
 
-export default {
-  id: "teamwork",
-  async setup(ctx: Ctx) {
+export async function setupTeamwork(ctx: Ctx) {
     const dirs = await listSkillDirs()
 
     const skills = await Promise.all(dirs.map(readSkill))
@@ -61,5 +59,9 @@ export default {
         },
       })
     })
-  },
+}
+
+export default {
+  id: "teamwork",
+  setup: setupTeamwork,
 }
