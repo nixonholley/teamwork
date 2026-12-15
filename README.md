@@ -67,6 +67,16 @@ Then restart OpenCode (or run `/reload`).
 
 Then the teamwork skill set (`teamwork`, `overnight`, `teamwork-*`) and the utility skills (`readme`, `pr-description`, `versioning`) appear as available skills, and `/tw` lists the current state.
 
+**Kilo Code** (experimental): add the plugin to your `kilo.jsonc` config file — the same skills and agents are shared with the OpenCode entrypoint, with the config-hook shapes following Kilo's official docs (plugins are experimental in Kilo). Not yet verified live inside Kilo:
+
+```jsonc
+{
+  "plugin": ["github:nixonholley/teamwork"]
+}
+```
+
+Skills are discovered automatically; the plugin registers the two agents and the `/tw` command via Kilo's `config` hook.
+
 ---
 
 ## 🧭 How it works
