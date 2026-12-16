@@ -30,14 +30,16 @@ Single-repo projects run a flat flow — the main agent ("the coordinator") spaw
 
 ## 🚀 Utility skills
 
-Four standalone skills that work in any repository — not just this one:
+Six standalone skills that work in any repository — not just this one:
 
 - 📝 `readme` — standardize or regenerate a repo's `README.md` into the house format (badges from the manifest, sections from what the repo actually does), grounded in the real contents.
 - 🤖 `pr-description` — draft a concise, evidence-based PR description from the current branch's commits and diff, grounded only in git facts.
 - 🔖 `versioning` — follow semver on every completed change: decide the bump from the change itself (fix = patch, feature = minor, breaking = major), update the files carrying the version, and commit the bump as its own `chore: bump version to X.Y.Z`.
 - 🌿 `conventional-branch` — name branches following the Conventional Branch 1.1.0 spec: purpose prefixes (`feature/`, `bugfix/`, `hotfix/`, `release/`, `chore/`), strict lowercase kebab-case descriptions, and a copy-paste-ready workflow.
+- 🐍 `python-project-setup` — bootstrap a new Python project: `uv init`, `src/`/`tests/`/`docs/`/`docker/` folders, an empty gitignored `.env`, and a `main.py` entrypoint with a pydantic-settings env-driven `Settings` class. Optional Vite + React + TypeScript frontend in `frontend/`.
+- 🦀 `rust-project-setup` — the same for Rust: `cargo init`, the same folders, empty gitignored `.env`, and a `src/main.rs` entrypoint with a figment + validator env-driven `Settings`. Optional Vite + React + TypeScript frontend in `frontend/`.
 
-All four appear as available skills after install and are invocable by name, alongside the teamwork skill set.
+All six appear as available skills after install and are invocable by name, alongside the teamwork skill set.
 
 ## 🚀 Install
 
