@@ -35,6 +35,10 @@ Every functional requirement is written in EARS syntax (Ubiquitous / Event-drive
 The teamwork skill set is the full coordinated delivery flow — the coordinator plus the role workers it spawns. Every role is invoked via its own subagent with a self-contained brief; the overnight skill switches the flow to requirements/design-only gates.
 
 - 🤝 `teamwork` — orchestrate a software project with a coordinator and role agents through the SDLC, with user approval at every stage. Entry point for coordinated team delivery.
+- 🌙 `overnight` — run the teamwork SDLC with user input only at requirements and design — everything after design runs ungated. For unattended delivery of a well-scoped feature.
+
+---
+
 - 🎯 `teamwork-product-owner` — define software outcomes, priorities, and acceptance criteria — product scope and acceptance review.
 - 📋 `teamwork-project-manager` — plan software delivery sequence, dependencies, feasibility, and progress.
 - 👥 `teamwork-team-lead` — coordinate technical integration and review software changes — integration plans, technical reviews, release readiness.
@@ -45,7 +49,6 @@ The teamwork skill set is the full coordinated delivery flow — the coordinator
 - 📊 `teamwork-business-analyst` — translate software business needs into testable requirements and rules.
 - 🏗️ `teamwork-software-architect` — design or review software architecture, contracts, and technical tradeoffs.
 - ✅ `teamwork-qa-engineer` — build and assess automated software verification and regression quality — test infrastructure, CI checks, regression evidence.
-- 🌙 `overnight` — run the teamwork SDLC with user input only at requirements and design — everything after design runs ungated. For unattended delivery of a well-scoped feature.
 
 ## 🛠️ Utility skills
 
