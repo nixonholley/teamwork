@@ -95,6 +95,26 @@ Then restart your client (or run `/reload`).
 
 Both clients load the same `skills/` directory and agent definitions. Kilo has no typed skills field in its config schema, so skills are added loosely via `config.skills.paths`; the nested-orchestrator deny permission is not expressible in Kilo's agent config and is enforced by prompt discipline instead. Not yet verified live inside Kilo.
 
+## 🤖 Install (per CLI)
+
+The shared skill set (`skills/`) and agent definitions also install into the other common agentic CLIs — no npm publish; install from the GitHub repo:
+
+```bash
+git clone https://github.com/nixonholley/teamwork.git
+cd teamwork
+```
+
+Then, from your project directory:
+
+| Client | One-line install |
+|---|---|
+| Claude Code | `node install.mjs --client claude` — skills + `/tw` command; restart / `/reload` |
+| Codex | `node install.mjs --client codex` — AGENTS.md + `.codex/agents/*.toml`; restart Codex |
+| Gemini CLI | `node install.mjs --client gemini` — GEMINI.md; run `/memory refresh` |
+| Cursor | `node install.mjs --client cursor` — `.cursor/rules/teamwork.md` + skills; restart Cursor |
+
+Each installer copies the repo's `skills/*/SKILL.md` into the client's skills directory and generates the client's instruction/agent file from the shared content. OpenCode and Kilo Code keep the existing plugin-based install above.
+
 ## 🧭 How it works
 
 ### Single-repo project
