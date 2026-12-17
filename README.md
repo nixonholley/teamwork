@@ -6,7 +6,7 @@
 
 ![version](https://img.shields.io/badge/version-0.8.0-blue?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-green?style=flat-square)
-![skills](https://img.shields.io/badge/skills-18-purple?style=flat-square)
+![skills](https://img.shields.io/badge/skills-19-purple?style=flat-square)
 ![agents](https://img.shields.io/badge/agents-2-orange?style=flat-square)
 
 </div>
@@ -23,7 +23,7 @@ Every functional requirement is written in EARS syntax (Ubiquitous / Event-drive
 
 | What | Detail |
 |---|---|
-| **Skills** | `teamwork` + 10 role skills + `overnight` + utility skills (product owner, project manager, team lead, software developer, tester, UI designer, UX designer, business analyst, software architect, QA engineer, README standardization, PR descriptions, versioning, conventional branch naming, Python/Rust project setup) |
+| **Skills** | `teamwork` + 10 role skills + `overnight` + utility skills (product owner, project manager, team lead, software developer, tester, UI designer, UX designer, business analyst, software architect, QA engineer, README standardization, PR descriptions, versioning, conventional commit messages, conventional branch naming, Python/Rust project setup) |
 | **Agent** | `teamwork-worker` — subagent, default worker when no worker agent is configured |
 | **Agent** | `repo-orchestrator` — subagent, spawns workers in exactly one repo (nested-orchestrator spawn denied) |
 | **Command** | `/tw` — prints the current `.teamwork/state.md` state |
@@ -36,6 +36,7 @@ Standalone skills that work in any repository:
 - 🤖 `pr-description` — draft a concise, evidence-based PR description from the current branch's commits and diff.
 - 🔖 `versioning` — follow semver on every completed change; update the files carrying the version and commit the bump as its own `chore: bump version to X.Y.Z`.
 - 🌿 `conventional-branch` — name branches following the Conventional Branch 1.1.0 spec.
+- 🧾 `conventional-commit` — write commit messages following the Conventional Commits 1.0.0 spec.
 - 🐍 `python-project-setup` — bootstrap a new Python project (uv init, `src/`/`tests/`/`docs/`/`docker/`, gitignored `.env`, pydantic-settings `main.py` entrypoint). Optional Vite + React + TypeScript frontend.
 - 🦀 `rust-project-setup` — the same for Rust (cargo init, figment + validator `src/main.rs` entrypoint). Optional Vite + React + TypeScript frontend.
 
@@ -171,7 +172,7 @@ One file at the primary root; repo orchestrators and workers never write it.
 │   ├── index.ts     # OpenCode entrypoint — registers skills, agents, /tw command
 │   ├── kilo.ts      # Kilo Code entrypoint (same skills/agents, config-hook shapes)
 │   └── shared.ts    # skill reading + agent/command definitions
-├── skills/          # 18 skills — teamwork + 10 roles + overnight + 6 utility
+├── skills/          # 19 skills — teamwork + 10 roles + overnight + 7 utility
 │   └── teamwork/
 │       └── references/   # lifecycle, handoffs, worker-contract, commits, checklist
 ├── package.json

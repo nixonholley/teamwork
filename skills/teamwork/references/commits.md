@@ -8,31 +8,7 @@ Before any local commit, decide the semver bump size for the completed change an
 
 ## Message format
 
-Follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/#specification):
-
-```text
-<type>[optional scope][!]: <description>
-
-[optional body]
-
-[optional footers]
-```
-
-Use `feat` for new features and `fix` for bug fixes. Other types, such as `test`, `refactor`, `perf`, `build`, `ci`, `docs`, or `chore`, are allowed; follow compatible repository conventions. Scope is optional and names a code area in parentheses. The colon and following space are required; add a concise description of the change.
-
-Separate a body or footer section with a blank line. Footer tokens use hyphens instead of spaces, except `BREAKING CHANGE`; separators are `: ` or ` #`. Mark breaking changes with `!` immediately before the colon or an uppercase `BREAKING CHANGE: ` footer explaining the incompatibility. `BREAKING-CHANGE` is equivalent. When using only `!`, explain the breaking change in the description. Prefer consistent lowercase types/scopes as a local default, not a specification requirement.
-
-Examples:
-
-```text
-fix(cart): account for item quantities
-```
-
-```text
-feat(api)!: require pagination for list responses
-
-BREAKING CHANGE: callers must iterate through page tokens.
-```
+Follow the [conventional-commit](../../conventional-commit/SKILL.md) utility skill (Conventional Commits 1.0.0): `<type>[optional scope][!]: <description>` with an optional body and footers. When a commit carries a breaking change, explain it — with `!` or an uppercase `BREAKING CHANGE: ` footer. Split commits that cover more than one change type. Prefer consistent lowercase types/scopes as a local default.
 
 ## Ownership and Git operations
 

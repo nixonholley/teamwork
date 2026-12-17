@@ -33,6 +33,6 @@ Adapt the file list to the repo's actual contents — do not invent files that d
 
 ## Commit convention
 
-The version bump is **its own commit**, separate from the feature commit, with subject `chore: bump version to X.Y.Z`. Order: feature commit first (`feat: ...` / `fix: ...`), bump commit second. For user changes, the same triple applies.
+Use the [conventional-commit](../conventional-commit/SKILL.md) utility skill for the message format. The version bump is **its own commit**, separate from the feature commit, with subject `chore: bump version to X.Y.Z`. Order: feature commit first (`feat: ...` / `fix: ...`), bump commit second. For user changes, the same triple applies.
 
 A local commit does **not** authorize push, merge, publish, or any other external action. Pushing or publishing requires explicit user authorization.

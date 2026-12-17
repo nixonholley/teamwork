@@ -63,6 +63,10 @@ Respect the runtime's actual available capacity, including the coordinator, repo
 
 Allocate nonoverlapping file ownership before parallel writes. Shared files have one writer; sequence edits when ownership must change. Repo orchestrators and workers never write the coordinator's state file; the coordinator alone does. Inspect returned changes and evidence, reconcile integration, and route bounded corrections back to the responsible role. A repeated failure with no new evidence is a blocker to discuss, not grounds for endless retries. Agent opinions and consensus do not count as user approval.
 
+## Utility skills
+
+Use the utility skills in this package when a task needs them, not from memory: [conventional-commit](../conventional-commit/SKILL.md) for commit messages, [versioning](../versioning/SKILL.md) for the version bump, [conventional-branch](../conventional-branch/SKILL.md) for branches, [pr-description](../pr-description/SKILL.md) for PR text, [readme](../readme/SKILL.md) for README work.
+
 ## Local commits
 
 Anyone changing repository code under teamwork, including the coordinator and every role, must create local commits for their completed changes following [the commit policy](references/commits.md). This includes tests, scripts, and code-related configuration. Read the policy before repository edits or Git index operations. The requirement applies within the approved stage and does not require an additional stage approval to commit. Verify commit evidence before accepting a code-writing handoff; report blocked commits explicitly. Local commits do not authorize a push or merge.
