@@ -25,7 +25,7 @@ Every functional requirement is written in EARS syntax (Ubiquitous / Event-drive
 
 | What | Detail |
 |---|---|
-| **Skills** | `teamwork` + 10 role skills + `overnight` + utility skills (product owner, project manager, team lead, software developer, tester, UI designer, UX designer, business analyst, software architect, QA engineer, config for teamwork agents, README standardization, PR descriptions, versioning, conventional commit messages, conventional branch naming, Python/Rust project setup) |
+| **Skills** | `teamwork` + `overnight` + 10 role skills + utility skills |
 | **Agent** | `teamwork-worker` — subagent, default worker when no worker agent is configured |
 | **Agent** | `repo-orchestrator` — subagent, spawns workers in exactly one repo (nested-orchestrator spawn denied) |
 | **Command** | `/tw` — prints the current `.teamwork/state.md` state |
@@ -52,6 +52,10 @@ The teamwork skill set is the full coordinated delivery flow — the coordinator
 - 🏗️ `teamwork-software-architect` — design or review software architecture, contracts, and technical tradeoffs.
 - ✅ `teamwork-qa-engineer` — build and assess automated software verification and regression quality — test infrastructure, CI checks, regression evidence.
 
+#### ⚙️ Teamwork config
+
+- ⚙️ `teamwork-config` — configure teamwork: override the plugin-registered worker and repo-orchestrator agent defaults (model, steps, permissions) in OpenCode config — no plugin source edits.
+
 ## 🛠️ Utility skills
 
 Standalone skills that work in any repository:
@@ -63,7 +67,6 @@ Standalone skills that work in any repository:
 - 🧾 `conventional-commit` — write commit messages following the Conventional Commits 1.0.0 spec.
 - 🐍 `python-project-setup` — bootstrap a new Python project (uv init, `src/`/`tests/`/`docs/`/`docker/`, gitignored `.env`, pydantic-settings `main.py` entrypoint). Optional Vite + React + TypeScript frontend.
 - 🦀 `rust-project-setup` — the same for Rust (cargo init, figment + validator `src/main.rs` entrypoint). Optional Vite + React + TypeScript frontend.
-- ⚙️ `teamwork-config` — configure teamwork: override the plugin-registered worker and repo-orchestrator agent defaults (model, steps, permissions) in OpenCode config — no plugin source edits.
 
 ## 🚀 Install
 
