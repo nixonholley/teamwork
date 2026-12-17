@@ -17,29 +17,27 @@
 
 Single-repo projects run a flat flow — the main agent ("the coordinator") spawns workers directly. Multi-repo projects run a two-tier flow — a top-level coordinator spawns **one `repo-orchestrator` per repo**, and each repo orchestrator spawns workers inside its own repo.
 
----
+Every functional requirement is written in EARS syntax (Ubiquitous / Event-driven / State-driven / Optional / Unwanted behavior) with a stable ID (e.g. `REQ-001`), and acceptance criteria, tests, and evidence trace back to those IDs through the lifecycle.
 
-## 📦 What it registers
+## ✨ What it registers
 
 | What | Detail |
 |---|---|
-| **Skills** | `teamwork` + 10 role skills + `overnight` + `readme` + `pr-description` + `versioning` + `conventional-branch` (product owner, project manager, team lead, software developer, tester, UI designer, UX designer, business analyst, software architect, QA engineer, README standardization, PR descriptions, versioning, conventional branch naming) |
-| **Agent** | `teamwork-worker` — subagent, default worker when you haven't configured one |
+| **Skills** | `teamwork` + 10 role skills + `overnight` + utility skills (product owner, project manager, team lead, software developer, tester, UI designer, UX designer, business analyst, software architect, QA engineer, README standardization, PR descriptions, versioning, conventional branch naming, Python/Rust project setup) |
+| **Agent** | `teamwork-worker` — subagent, default worker when no worker agent is configured |
 | **Agent** | `repo-orchestrator` — subagent, spawns workers in exactly one repo (nested-orchestrator spawn denied) |
 | **Command** | `/tw` — prints the current `.teamwork/state.md` state |
 
-## 🚀 Utility skills
+### Utility skills
 
-Six standalone skills that work in any repository — not just this one:
+Standalone skills that work in any repository:
 
-- 📝 `readme` — standardize or regenerate a repo's `README.md` into the house format (badges from the manifest, sections from what the repo actually does), grounded in the real contents.
-- 🤖 `pr-description` — draft a concise, evidence-based PR description from the current branch's commits and diff, grounded only in git facts.
-- 🔖 `versioning` — follow semver on every completed change: decide the bump from the change itself (fix = patch, feature = minor, breaking = major), update the files carrying the version, and commit the bump as its own `chore: bump version to X.Y.Z`.
-- 🌿 `conventional-branch` — name branches following the Conventional Branch 1.1.0 spec: purpose prefixes (`feature/`, `bugfix/`, `hotfix/`, `release/`, `chore/`), strict lowercase kebab-case descriptions, and a copy-paste-ready workflow.
-- 🐍 `python-project-setup` — bootstrap a new Python project: `uv init`, `src/`/`tests/`/`docs/`/`docker/` folders, an empty gitignored `.env`, and a `main.py` entrypoint with a pydantic-settings env-driven `Settings` class. Optional Vite + React + TypeScript frontend in `frontend/`.
-- 🦀 `rust-project-setup` — the same for Rust: `cargo init`, the same folders, empty gitignored `.env`, and a `src/main.rs` entrypoint with a figment + validator env-driven `Settings`. Optional Vite + React + TypeScript frontend in `frontend/`.
-
-All six appear as available skills after install and are invocable by name, alongside the teamwork skill set.
+- 📝 `readme` — standardize or regenerate a repo's `README.md` into the house format, grounded in the real contents.
+- 🤖 `pr-description` — draft a concise, evidence-based PR description from the current branch's commits and diff.
+- 🔖 `versioning` — follow semver on every completed change; update the files carrying the version and commit the bump as its own `chore: bump version to X.Y.Z`.
+- 🌿 `conventional-branch` — name branches following the Conventional Branch 1.1.0 spec.
+- 🐍 `python-project-setup` — bootstrap a new Python project (uv init, `src/`/`tests/`/`docs/`/`docker/`, gitignored `.env`, pydantic-settings `main.py` entrypoint). Optional Vite + React + TypeScript frontend.
+- 🦀 `rust-project-setup` — the same for Rust (cargo init, figment + validator `src/main.rs` entrypoint). Optional Vite + React + TypeScript frontend.
 
 ## 🚀 Install
 
@@ -56,8 +54,6 @@ kilo plugin teamwork
 ```
 
 Then restart your client (or run `/reload`).
-
-Both load the same `skills/` directory and agent definitions.
 
 **Local checkout** (for development, either client):
 
@@ -91,11 +87,7 @@ Both load the same `skills/` directory and agent definitions.
 }
 ```
 
-Then the teamwork skill set (`teamwork`, `overnight`, `teamwork-*`) and the utility skills (`readme`, `pr-description`, `versioning`, `conventional-branch`) appear as available skills, and `/tw` lists the current state.
-
-**Kilo Code** — the same skills and agents are shared with the OpenCode entrypoint, with the config-hook shapes following Kilo's official docs (plugins are experimental in Kilo). Skills are discovered automatically; the plugin registers the two agents and the `/tw` command via Kilo's `config` hook. Not yet verified live inside Kilo.
-
----
+Both clients load the same `skills/` directory and agent definitions. Kilo has no typed skills field in its config schema, so skills are added loosely via `config.skills.paths`; the nested-orchestrator deny permission is not expressible in Kilo's agent config and is enforced by prompt discipline instead. Not yet verified live inside Kilo.
 
 ## 🧭 How it works
 
@@ -155,30 +147,9 @@ Every stage ends at a gate: completed deliverables + checks with evidence, unres
 
 The overnight skill changes the gate policy: only requirements and design wait for you — everything after design runs coordinator-decided, with external actions and hard blockers still stopping for input.
 
-```mermaid
-flowchart TD
-    A[Intake + planning] --> R[Requirements]
-    R -->|gate: deliverables + checks + open issues| U((You))
-    U -->|approve| D[Design]
-    D -->|gate: deliverables + checks + open issues| U
-    U -->|approve| DEV[Development]
-    DEV --> T[Testing]
-    T --> E[Endgame: state.md + compact report]
-    DEV -.->|external action or hard blocker| U
-    T -.->|external action or hard blocker| U
-```
+### state.md shape
 
-### Coordinator ↔ state
-
-```mermaid
-flowchart LR
-    CO[Coordinator] -->|read + merge| S[.teamwork/state.md<br/>primary root]
-    S --> CO
-    CO -->|append gate record| S
-    U((You)) -->|approve / redirect| CO
-```
-
-## 🗂️ state.md shape
+One file at the primary root; repo orchestrators and workers never write it.
 
 ```markdown
 # Teamwork state
@@ -193,7 +164,21 @@ flowchart LR
 ## Next handoff
 ```
 
-One file at the primary root; repo orchestrators and workers never write it.
+## 📦 Project structure
+
+```
+├── src/
+│   ├── index.ts     # OpenCode entrypoint — registers skills, agents, /tw command
+│   ├── kilo.ts      # Kilo Code entrypoint (same skills/agents, config-hook shapes)
+│   └── shared.ts    # skill reading + agent/command definitions
+├── skills/          # 18 skills — teamwork + 10 roles + overnight + 6 utility
+│   └── teamwork/
+│       └── references/   # lifecycle, handoffs, worker-contract, commits, checklist
+├── package.json
+└── LICENSE
+```
+
+To extend the skill set, add a directory under `skills/` (e.g. `skills/readme/`) and the plugin picks it up automatically; edit `skills/teamwork/` and `skills/teamwork-*/` to change existing skills.
 
 ## ⚙️ Develop
 
@@ -202,11 +187,16 @@ npm install
 npm pack      # build a tarball for local install testing
 ```
 
-`src/index.ts` registers skills from `skills/`, the `teamwork-worker` and `repo-orchestrator` agents, and the `/tw` command. To extend the skill set, add a directory under `skills/` (e.g. `skills/readme/`, `skills/pr-description/`, `skills/versioning/`, `skills/conventional-branch/`) and the plugin picks it up automatically; edit `skills/teamwork/` and `skills/teamwork-*/` to change them.
+## ⚠️ Limits
 
-## ⚠️ Status
+- Pre-1.0 — not yet published to npm.
+- Multi-repo flow is documented and registered; a live end-to-end two-stage run is still to be exercised before calling it production-ready.
+- Kilo Code integration is experimental and not yet verified live.
+- No test suite yet; verification is by manual/local use.
 
-Pre-1.0 (`0.6.1`). Not yet published to npm. Multi-repo flow is documented and registered; a live end-to-end two-stage run is still to be exercised before calling it production-ready.
+## 🚧 Status
+
+Active development — version `0.8.0`, not yet published to npm.
 
 ---
 
