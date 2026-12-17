@@ -4,7 +4,7 @@
 
 **Multi-repo, multi-role AI software delivery — orchestrated by OpenCode, gated by you.**
 
-![version](https://img.shields.io/badge/version-0.9.0-blue?style=flat-square)
+![version](https://img.shields.io/badge/version-0.11.0-blue?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-green?style=flat-square)
 ![skills](https://img.shields.io/badge/skills-19-purple?style=flat-square)
 ![agents](https://img.shields.io/badge/agents-2-orange?style=flat-square)
@@ -27,6 +27,14 @@ Every functional requirement is written in EARS syntax (Ubiquitous / Event-drive
 | **Agent** | `teamwork-worker` — subagent, default worker when no worker agent is configured |
 | **Agent** | `repo-orchestrator` — subagent, spawns workers in exactly one repo (nested-orchestrator spawn denied) |
 | **Command** | `/tw` — prints the current `.teamwork/state.md` state |
+
+### Branch discipline
+
+When you hand teamwork a task, it creates a `conventional-branch`-named branch for that work at intake (e.g. `feature/<slug>`), based off the trunk branch — instead of doing the work on `main`. The branch is recorded in `.teamwork/state.md`.
+
+### Delivery
+
+At the completion gate, when you explicitly ask to ship — never on silence or a general stage approval — teamwork drafts the PR description with the `pr-description` skill (task branch vs. trunk), pushes the task branch, and creates the PR with `gh pr create`. Local commits never authorize a push or PR; without explicit per-task authorization, teamwork stops at the gate and presents the drafted description.
 
 ### Utility skills
 
@@ -197,7 +205,7 @@ npm pack      # build a tarball for local install testing
 
 ## 🚧 Status
 
-Active development — version `0.9.0`, not yet published to npm.
+Active development — version `0.10.0`, not yet published to npm.
 
 ---
 

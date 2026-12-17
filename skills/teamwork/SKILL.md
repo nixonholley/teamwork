@@ -17,6 +17,7 @@ The coordinator is the main agent in this session. Workers are spawned as subage
 2. Assess the supplied work and select the earliest stage with consequential unfinished work. Existing architecture can enter design review; code can enter development or testing; a production defect can enter maintenance. Inspect earlier work for blocking gaps without recreating every prior deliverable.
 3. Explain the proposed entry stage, intended endpoint, relevant roles, and the pause for user approval at every stage boundary. An explicit request to review or work on a stage authorizes work within that stage; otherwise ask the user to accept the entry proposal before starting. Intake inspection itself needs no extra approval.
 4. Treat supplied work as evidence, not an approval. Critique it freely and propose alternatives when useful. Do not replace the user's architecture or other design decisions in implementation until the user approves the change.
+5. Create the task branch before any repository writes. Name it per the [conventional-branch](../conventional-branch/SKILL.md) skill — type from the work (e.g. `feature/`, `bugfix/`, `chore/`) plus a kebab-case slug of the task (include the ticket number when one exists). Detect the base branch (origin/HEAD, then develop, main, master) and branch from it. Do not reuse a branch for a new task; if one already exists for the same task, stay on it. Record the branch name in `.teamwork/state.md`. A missing or non-repository target means the branch step is skipped and the handoff states why.
 
 A missing project root does not block discussing an idea or reviewing supplied material. Continue useful intake analysis while requesting missing scope or location details; defer project writes until the target is established. Do not invent an endpoint that includes deployment.
 
@@ -93,6 +94,16 @@ Return through a user gate when one of these is discovered in-stage, rather than
 | A worker blocked indefinitely with no new evidence after one retry | Either resolution within scope or a concrete decision to the user |
 
 Stay in-stage for ordinary tradeoffs, small defect correction within the accepted design, and re-verification. Record the rollback reason in state before reopening the earlier stage, and only reuse an earlier approval with matching stage, scope, and baseline.
+
+## Delivery: push + PR at the completion gate
+
+Local commits never authorize a push or PR. At the completion gate, when the user explicitly asks to ship (not before, and not from a general stage approval), teamwork may:
+
+1. Draft the PR description with the [pr-description](../pr-description/SKILL.md) skill, comparing the task branch against the base branch (the trunk, e.g. `main`).
+2. Push the task branch to its remote (`git push -u origin <task-branch>`).
+3. Create the PR with `gh pr create` using the drafted description.
+
+This requires explicit per-task authorization at the gate — an approval of the development stage is not authorization to push or open a PR. If the user does not authorize, stop at the gate and present the drafted description. If the target remote, CLI, or auth is missing, report it as a blocker instead of bypassing it.
 
 ## Endgame
 
