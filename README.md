@@ -39,6 +39,8 @@ The teamwork skill set is the full coordinated delivery flow — the coordinator
 
 ---
 
+### Teamwork Roles
+
 - 🎯 `teamwork-product-owner` — define software outcomes, priorities, and acceptance criteria — product scope and acceptance review.
 - 📋 `teamwork-project-manager` — plan software delivery sequence, dependencies, feasibility, and progress.
 - 👥 `teamwork-team-lead` — coordinate technical integration and review software changes — integration plans, technical reviews, release readiness.
