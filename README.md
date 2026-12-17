@@ -6,7 +6,7 @@
 
 
 =======
-![version](https://img.shields.io/badge/version-0.11.0-blue?style=flat-square)
+![version](https://img.shields.io/badge/version-0.12.0-blue?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-green?style=flat-square)
 ![skills](https://img.shields.io/badge/skills-20-purple?style=flat-square)
 ![agents](https://img.shields.io/badge/agents-2-orange?style=flat-square)
@@ -204,7 +204,7 @@ npm pack      # build a tarball for local install testing
 
 ## 🚧 Status
 
-Active development — version `0.10.0`, not yet published to npm.
+Active development — version `0.12.0`, not yet published to npm.
 
 ---
 
