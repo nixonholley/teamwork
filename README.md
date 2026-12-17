@@ -4,8 +4,6 @@
 
 **Multi-repo, multi-role AI software delivery — orchestrated by OpenCode, gated by you.**
 
-
-=======
 ![version](https://img.shields.io/badge/version-0.12.0-blue?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-green?style=flat-square)
 ![skills](https://img.shields.io/badge/skills-20-purple?style=flat-square)
