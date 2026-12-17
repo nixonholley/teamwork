@@ -1,6 +1,6 @@
 {
   "name": "teamwork",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Coordinator and role-agent teamwork skill set for OpenCode",
   "type": "module",
   "license": "MIT",
