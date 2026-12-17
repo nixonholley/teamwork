@@ -30,10 +30,6 @@ Every functional requirement is written in EARS syntax (Ubiquitous / Event-drive
 | **Agent** | `repo-orchestrator` — subagent, spawns workers in exactly one repo (nested-orchestrator spawn denied) |
 | **Command** | `/tw` — prints the current `.teamwork/state.md` state |
 
-### Branch discipline
-
-When you hand teamwork a task, it creates a `conventional-branch`-named branch for that work at intake (e.g. `feature/<slug>`), based off the trunk branch — instead of doing the work on `main`. The branch is recorded in `.teamwork/state.md`.
-
 ### Utility skills
 
 Standalone skills that work in any repository:
@@ -98,6 +94,20 @@ Each installer copies the repo's `skills/*/SKILL.md` into the client's skills di
 
 ## 🧭 How it works
 
+### Stage gate flow
+
+```mermaid
+flowchart LR
+    A[Intake] --> P[Planning] --> R[Requirements] --> D[Design] --> DEV[Development] --> T[Testing] --> M[Maintenance]
+    P -.->|gate| U[⏸ You approve or redirect]
+    R -.->|gate| U
+    D -.->|gate| U
+    DEV -.->|gate| U
+    T -.->|gate| U
+```
+
+Every stage ends at a gate: completed deliverables + checks with evidence, unresolved issues, and the proposed next stage — then silence and your approval. No gate → no stage transition.
+
 ### Single-repo project
 
 ```mermaid
@@ -136,19 +146,9 @@ flowchart TB
 
 The coordinator owns the whole picture — `.teamwork/state.md`, the stage gates, the endgame, approvals. Repo orchestrators own one repo each: file ownership, commits, and worker spawning. Workers never spawn agents and never write state.
 
-### Stage gate flow
+### Branch discipline
 
-```mermaid
-flowchart LR
-    A[Intake] --> P[Planning] --> R[Requirements] --> D[Design] --> DEV[Development] --> T[Testing] --> M[Maintenance]
-    P -.->|gate| U[⏸ You approve or redirect]
-    R -.->|gate| U
-    D -.->|gate| U
-    DEV -.->|gate| U
-    T -.->|gate| U
-```
-
-Every stage ends at a gate: completed deliverables + checks with evidence, unresolved issues, and the proposed next stage — then silence and your approval. No gate → no stage transition.
+When you hand teamwork a task, it creates a `conventional-branch`-named branch for that work at intake (e.g. `feature/<slug>`), based off the trunk branch — instead of doing the work on `main`. The branch is recorded in `.teamwork/state.md`.
 
 ### Overnight flow
 
