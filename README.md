@@ -28,6 +28,10 @@ Every functional requirement is written in EARS syntax (Ubiquitous / Event-drive
 | **Agent** | `repo-orchestrator` — subagent, spawns workers in exactly one repo (nested-orchestrator spawn denied) |
 | **Command** | `/tw` — prints the current `.teamwork/state.md` state |
 
+### Branch discipline
+
+When you hand teamwork a task, it creates a `conventional-branch`-named branch for that work at intake (e.g. `feature/<slug>`), based off the trunk branch — instead of doing the work on `main`. The branch is recorded in `.teamwork/state.md`.
+
 ### Utility skills
 
 Standalone skills that work in any repository:

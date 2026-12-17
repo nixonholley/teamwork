@@ -53,6 +53,7 @@ Use this minimal shape, omitting empty sections:
 
 ## Objective and baseline
 - Objective and completion criteria:
+- Task branch (created at intake per teamwork intake step 5):
 - Project root and intended endpoint:
 - Accepted artifact references and decisions:
 - Coordinator model evidence (runtime or user confirmation):
