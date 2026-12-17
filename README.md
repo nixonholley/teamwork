@@ -163,10 +163,6 @@ flowchart TB
 
 The coordinator owns the whole picture — `.teamwork/state.md`, the stage gates, the endgame, approvals. Repo orchestrators own one repo each: file ownership, commits, and worker spawning. Workers never spawn agents and never write state.
 
-### Overnight flow
-
-The overnight skill changes the gate policy: only requirements and design wait for you — everything after design runs coordinator-decided, with external actions and hard blockers still stopping for input.
-
 ### state.md shape
 
 One file at the primary root; repo orchestrators and workers never write it.
