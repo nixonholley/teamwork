@@ -30,77 +30,6 @@ Every functional requirement is written in EARS syntax (Ubiquitous / Event-drive
 | **Agent** | `repo-orchestrator` — subagent, spawns workers in exactly one repo (nested-orchestrator spawn denied) |
 | **Command** | `/tw` — prints the current `.teamwork/state.md` state |
 
-## 🧩 Teamwork skills
-
-The teamwork skill set is the full coordinated delivery flow — the coordinator plus the role workers it spawns. Every role is invoked via its own subagent with a self-contained brief; the overnight skill switches the flow to requirements/design-only gates.
-
-- 🤝 `teamwork` — orchestrate a software project with a coordinator and role agents through the SDLC, with user approval at every stage. Entry point for coordinated team delivery.
-- 🌙 `overnight` — run the teamwork SDLC with user input only at requirements and design — everything after design runs ungated. For unattended delivery of a well-scoped feature.
-
----
-
-### Teamwork Roles
-
-- 🎯 `teamwork-product-owner` — define software outcomes, priorities, and acceptance criteria — product scope and acceptance review.
-- 📋 `teamwork-project-manager` — plan software delivery sequence, dependencies, feasibility, and progress.
-- 👥 `teamwork-team-lead` — coordinate technical integration and review software changes — integration plans, technical reviews, release readiness.
-- 💻 `teamwork-software-developer` — implement and verify scoped software changes — coding assignments with accepted requirements and design.
-- 🧪 `teamwork-tester` — verify software behavior and produce reproducible defect reports — functional, exploratory, integration, and acceptance testing.
-- 🎨 `teamwork-ui-designer` — design software interface appearance and component states — visual specifications and interface review.
-- 🧭 `teamwork-ux-designer` — design software user journeys, interaction flows, and usability criteria.
-- 📊 `teamwork-business-analyst` — translate software business needs into testable requirements and rules.
-- 🏗️ `teamwork-software-architect` — design or review software architecture, contracts, and technical tradeoffs.
-- ✅ `teamwork-qa-engineer` — build and assess automated software verification and regression quality — test infrastructure, CI checks, regression evidence.
-
-### Configuration
-
-- ⚙️ `teamwork-config` — configure teamwork: override the plugin-registered worker and repo-orchestrator agent defaults (model, steps, permissions) in OpenCode config — no plugin source edits.
-
-## 🛠️ Utility skills
-
-Standalone skills that work in any repository:
-
-- 📝 `readme` — standardize or regenerate a repo's `README.md` into the house format, grounded in the real contents.
-- 🤖 `pr-description` — draft a concise, evidence-based PR description from the current branch's commits and diff.
-- 🔖 `versioning` — follow semver on every completed change; update the files carrying the version and commit the bump as its own `chore: bump version to X.Y.Z`.
-- 🌿 `conventional-branch` — name branches following the Conventional Branch 1.1.0 spec.
-- 🧾 `conventional-commit` — write commit messages following the Conventional Commits 1.0.0 spec.
-- 🐍 `python-project-setup` — bootstrap a new Python project (uv init, `src/`/`tests/`/`docs/`/`docker/`, gitignored `.env`, pydantic-settings `main.py` entrypoint). Optional Vite + React + TypeScript frontend.
-- 🦀 `rust-project-setup` — the same for Rust (cargo init, figment + validator `src/main.rs` entrypoint). Optional Vite + React + TypeScript frontend.
-
-## 🚀 Install
-
-**OpenCode** (one command — clones the repo and adds it to your global config):
-
-```bash
-opencode plugin add github:nixonholley/teamwork
-```
-
-Then restart your client (or run `/reload`).
-
-## 🤖 Install (per CLI)
-
-The shared skill set (`skills/`) and agent definitions also install into the other common agentic CLIs — no npm publish; install from the GitHub repo:
-
-```bash
-git clone https://github.com/nixonholley/teamwork.git
-cd teamwork
-```
-
-Then, from your project directory:
-
-| Client | One-line install |
-|---|---|
-| Claude Code | `node install.mjs --client claude` — skills + `/tw` command; restart / `/reload` |
-| Codex | `node install.mjs --client codex` — AGENTS.md + `.codex/agents/*.toml`; restart Codex |
-| Gemini CLI | `node install.mjs --client gemini` — GEMINI.md; run `/memory refresh` |
-| Cursor | `node install.mjs --client cursor` — `.cursor/rules/teamwork.md` + skills; restart Cursor |
-| Kilo Code | `node install.mjs --client kilo` — `.kilo/plugin/teamwork.ts` forwarding to your clone; restart Kilo Code |
-
-Kilo has no typed skills field in its config schema, so skills are added loosely via `config.skills.paths`. The nested-orchestrator deny permission is not expressible in Kilo's agent config and is enforced by prompt discipline instead. Not yet verified live inside Kilo.
-
-Each installer generates the client's entry point from the shared content — skills by copy (per client), or a forwarding plugin for Kilo Code. OpenCode keeps the plugin-based install above; all other clients install via the installer.
-
 ## 🧭 How it works
 
 ### Stage gate flow
@@ -171,6 +100,77 @@ One file at the primary root; repo orchestrators and workers never write it.
 ## Assignments and ownership
 ## Next handoff
 ```
+
+## 🧩 Teamwork skills
+
+The teamwork skill set is the full coordinated delivery flow — the coordinator plus the role workers it spawns. Every role is invoked via its own subagent with a self-contained brief; the overnight skill switches the flow to requirements/design-only gates.
+
+- 🤝 `teamwork` — orchestrate a software project with a coordinator and role agents through the SDLC, with user approval at every stage. Entry point for coordinated team delivery.
+- 🌙 `overnight` — run the teamwork SDLC with user input only at requirements and design — everything after design runs ungated. For unattended delivery of a well-scoped feature.
+
+---
+
+### Teamwork Roles
+
+- 🎯 `teamwork-product-owner` — define software outcomes, priorities, and acceptance criteria — product scope and acceptance review.
+- 📋 `teamwork-project-manager` — plan software delivery sequence, dependencies, feasibility, and progress.
+- 👥 `teamwork-team-lead` — coordinate technical integration and review software changes — integration plans, technical reviews, release readiness.
+- 💻 `teamwork-software-developer` — implement and verify scoped software changes — coding assignments with accepted requirements and design.
+- 🧪 `teamwork-tester` — verify software behavior and produce reproducible defect reports — functional, exploratory, integration, and acceptance testing.
+- 🎨 `teamwork-ui-designer` — design software interface appearance and component states — visual specifications and interface review.
+- 🧭 `teamwork-ux-designer` — design software user journeys, interaction flows, and usability criteria.
+- 📊 `teamwork-business-analyst` — translate software business needs into testable requirements and rules.
+- 🏗️ `teamwork-software-architect` — design or review software architecture, contracts, and technical tradeoffs.
+- ✅ `teamwork-qa-engineer` — build and assess automated software verification and regression quality — test infrastructure, CI checks, regression evidence.
+
+### Configuration
+
+- ⚙️ `teamwork-config` — configure teamwork: override the plugin-registered worker and repo-orchestrator agent defaults (model, steps, permissions) in OpenCode config — no plugin source edits.
+
+## 🛠️ Utility skills
+
+Standalone skills that work in any repository:
+
+- 📝 `readme` — standardize or regenerate a repo's `README.md` into the house format, grounded in the real contents.
+- 🤖 `pr-description` — draft a concise, evidence-based PR description from the current branch's commits and diff.
+- 🔖 `versioning` — follow semver on every completed change; update the files carrying the version and commit the bump as its own `chore: bump version to X.Y.Z`.
+- 🌿 `conventional-branch` — name branches following the Conventional Branch 1.1.0 spec.
+- 🧾 `conventional-commit` — write commit messages following the Conventional Commits 1.0.0 spec.
+- 🐍 `python-project-setup` — bootstrap a new Python project (uv init, `src/`/`tests/`/`docs/`/`docker/`, gitignored `.env`, pydantic-settings `main.py` entrypoint). Optional Vite + React + TypeScript frontend.
+- 🦀 `rust-project-setup` — the same for Rust (cargo init, figment + validator `src/main.rs` entrypoint). Optional Vite + React + TypeScript frontend.
+
+## 🚀 Install
+
+**OpenCode** (one command — clones the repo and adds it to your global config):
+
+```bash
+opencode plugin add github:nixonholley/teamwork
+```
+
+Then restart your client (or run `/reload`).
+
+## 🤖 Install (per CLI)
+
+The shared skill set (`skills/`) and agent definitions also install into the other common agentic CLIs — no npm publish; install from the GitHub repo:
+
+```bash
+git clone https://github.com/nixonholley/teamwork.git
+cd teamwork
+```
+
+Then, from your project directory:
+
+| Client | One-line install |
+|---|---|
+| Claude Code | `node install.mjs --client claude` — skills + `/tw` command; restart / `/reload` |
+| Codex | `node install.mjs --client codex` — AGENTS.md + `.codex/agents/*.toml`; restart Codex |
+| Gemini CLI | `node install.mjs --client gemini` — GEMINI.md; run `/memory refresh` |
+| Cursor | `node install.mjs --client cursor` — `.cursor/rules/teamwork.md` + skills; restart Cursor |
+| Kilo Code | `node install.mjs --client kilo` — `.kilo/plugin/teamwork.ts` forwarding to your clone; restart Kilo Code |
+
+Kilo has no typed skills field in its config schema, so skills are added loosely via `config.skills.paths`. The nested-orchestrator deny permission is not expressible in Kilo's agent config and is enforced by prompt discipline instead. Not yet verified live inside Kilo.
+
+Each installer generates the client's entry point from the shared content — skills by copy (per client), or a forwarding plugin for Kilo Code. OpenCode keeps the plugin-based install above; all other clients install via the installer.
 
 ## 📦 Project structure
 
