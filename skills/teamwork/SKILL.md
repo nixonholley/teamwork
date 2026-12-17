@@ -95,6 +95,16 @@ Return through a user gate when one of these is discovered in-stage, rather than
 
 Stay in-stage for ordinary tradeoffs, small defect correction within the accepted design, and re-verification. Record the rollback reason in state before reopening the earlier stage, and only reuse an earlier approval with matching stage, scope, and baseline.
 
+## Delivery: push + PR at the completion gate
+
+Local commits never authorize a push or PR. At the completion gate, when the user explicitly asks to ship (not before, and not from a general stage approval), teamwork may:
+
+1. Draft the PR description with the [pr-description](../pr-description/SKILL.md) skill, comparing the task branch against the base branch (the trunk, e.g. `main`).
+2. Push the task branch to its remote (`git push -u origin <task-branch>`).
+3. Create the PR with `gh pr create` using the drafted description.
+
+This requires explicit per-task authorization at the gate — an approval of the development stage is not authorization to push or open a PR. If the user does not authorize, stop at the gate and present the drafted description. If the target remote, CLI, or auth is missing, report it as a blocker instead of bypassing it.
+
 ## Endgame
 
 Record the intended endpoint and acceptance criteria in `.teamwork/state.md` at intake (stage, scope, and the endpoint: tested code, tested and deployed, etc.). Every approval covers the scope it named; the project is complete when that endpoint is met and the user confirms, not when a stage is merely "done." Do not extend into perpetual maintenance, re-runs, or polish without a new request.
