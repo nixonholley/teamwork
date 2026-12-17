@@ -52,7 +52,7 @@ The teamwork skill set is the full coordinated delivery flow — the coordinator
 - 🏗️ `teamwork-software-architect` — design or review software architecture, contracts, and technical tradeoffs.
 - ✅ `teamwork-qa-engineer` — build and assess automated software verification and regression quality — test infrastructure, CI checks, regression evidence.
 
-#### ⚙️ Teamwork config
+### Configuration
 
 - ⚙️ `teamwork-config` — configure teamwork: override the plugin-registered worker and repo-orchestrator agent defaults (model, steps, permissions) in OpenCode config — no plugin source edits.
 
