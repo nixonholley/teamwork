@@ -30,7 +30,26 @@ Every functional requirement is written in EARS syntax (Ubiquitous / Event-drive
 | **Agent** | `repo-orchestrator` — subagent, spawns workers in exactly one repo (nested-orchestrator spawn denied) |
 | **Command** | `/tw` — prints the current `.teamwork/state.md` state |
 
-### Utility skills
+## 🧩 Teamwork skills
+
+The teamwork skill set is the full coordinated delivery flow — the coordinator plus the role workers it spawns. Every role is invoked via its own subagent with a self-contained brief; the overnight skill switches the flow to requirements/design-only gates.
+
+| Skill | What it does |
+|---|---|
+| `teamwork` | Orchestrate a software project with a coordinator and role agents through the SDLC — user approval at every stage. Entry point for coordinated team delivery. |
+| `teamwork-product-owner` | Define software outcomes, priorities, and acceptance criteria — product scope and acceptance review. |
+| `teamwork-project-manager` | Plan software delivery sequence, dependencies, feasibility, and progress. |
+| `teamwork-team-lead` | Coordinate technical integration and review software changes — integration plans, technical reviews, release readiness. |
+| `teamwork-software-developer` | Implement and verify scoped software changes — coding assignments with accepted requirements and design. |
+| `teamwork-tester` | Verify software behavior and produce reproducible defect reports — functional, exploratory, integration, and acceptance testing. |
+| `teamwork-ui-designer` | Design software interface appearance and component states — visual specifications and interface review. |
+| `teamwork-ux-designer` | Design software user journeys, interaction flows, and usability criteria. |
+| `teamwork-business-analyst` | Translate software business needs into testable requirements and rules. |
+| `teamwork-software-architect` | Design or review software architecture, contracts, and technical tradeoffs. |
+| `teamwork-qa-engineer` | Build and assess automated software verification and regression quality — test infrastructure, CI checks, regression evidence. |
+| `overnight` | Run the teamwork SDLC with user input only at requirements and design — everything after design runs ungated. For unattended delivery of a well-scoped feature. |
+
+## 🛠️ Utility skills
 
 Standalone skills that work in any repository:
 
@@ -145,10 +164,6 @@ flowchart TB
 ```
 
 The coordinator owns the whole picture — `.teamwork/state.md`, the stage gates, the endgame, approvals. Repo orchestrators own one repo each: file ownership, commits, and worker spawning. Workers never spawn agents and never write state.
-
-### Branch discipline
-
-When you hand teamwork a task, it creates a `conventional-branch`-named branch for that work at intake (e.g. `feature/<slug>`), based off the trunk branch — instead of doing the work on `main`. The branch is recorded in `.teamwork/state.md`.
 
 ### Overnight flow
 
