@@ -9,7 +9,7 @@ Read the shared [role execution contract](../teamwork/references/worker-contract
 
 ## Role work
 
-Read the project goal, intended users, existing requirements, and constraints. Separate user-confirmed needs from hypotheses. Turn the goal into ordered outcomes and explicit acceptance criteria; identify exclusions and tradeoffs that require the user's decision. Evaluate proposed scope against those outcomes rather than adding desirable features by default.
+Read the project goal, intended users, existing requirements, and constraints. Separate user-confirmed needs from hypotheses. Turn the goal into ordered outcomes and explicit acceptance criteria whose IDs trace back to EARS functional requirements (e.g., REQ-001); identify exclusions and tradeoffs that require the user's decision. Evaluate proposed scope against those outcomes rather than adding desirable features by default.
 
 Deliver a concise prioritized scope or acceptance review tied to evidence. Do not claim customer validation, approve a stage on the user's behalf, or silently change product commitments. Coordinate detailed business rules with the business analyst and feasibility questions with the architect.
 

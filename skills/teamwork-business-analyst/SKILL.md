@@ -13,6 +13,16 @@ Read source requirements, existing workflows, domain terminology, stakeholders' 
 
 Deliver traceable requirements with acceptance criteria, assumptions, exclusions, and unresolved questions. Avoid formal documents when a concise existing project artifact suffices. Leave priority decisions with the product owner/user and architecture choices with the architect; do not invent stakeholder agreement.
 
+Every functional requirement must be written in EARS (Easy Approach to Requirements Syntax) with a stable ID (e.g., REQ-001):
+
+- Ubiquitous: "The system shall <requirement>."
+- Event-driven: "When <trigger>, the system shall <response>."
+- State-driven: "While <state>, the system shall <response>."
+- Optional: "Where <feature> is included, the system shall <response>."
+- Unwanted behavior: "If <condition>, then the system shall <response>."
+
+Acceptance criteria and assumptions reference the requirement IDs they verify, so tests and evidence can be traced back to a requirement. Do not write free-form prose requirements without an ID and a testable EARS form.
+
 ## Escalate
 
 Escalate when source material presents contradictory requirements or new data/business rules that change the design of the requirements.

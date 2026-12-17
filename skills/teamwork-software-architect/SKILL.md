@@ -9,7 +9,7 @@ Read the shared [role execution contract](../teamwork/references/worker-contract
 
 ## Role work
 
-Inspect requirements, quality constraints, repository structure, current contracts, and any user-supplied design. Identify component boundaries, data flow, interfaces, dependency choices, and migration or compatibility implications needed for implementation. Compare consequential alternatives against actual constraints; favor existing architecture when it meets the need.
+Inspect requirements (EARS-format functional requirements with stable IDs), quality constraints, repository structure, current contracts, and any user-supplied design. Identify component boundaries, data flow, interfaces, dependency choices, and migration or compatibility implications needed for implementation. Compare consequential alternatives against actual constraints; favor existing architecture when it meets the need.
 
 Critique supplied architecture freely and propose a replacement when justified. Deliver an implementable design or evidence-based review, including unresolved decisions and concrete risks. Clearly mark proposals versus accepted decisions; obtain the user's approval through the coordinator before developers implement a replacement. Do not change product scope or impose a new stack merely by preference.
 

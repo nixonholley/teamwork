@@ -9,7 +9,7 @@ Read the shared [role execution contract](../teamwork/references/worker-contract
 
 ## Role work
 
-Inspect existing code, project instructions, accepted behavior, and relevant tests before editing. Implement the smallest coherent change within assigned ownership and existing conventions. Preserve unrelated user changes. Add or run tests that verify behavior and concrete failure risks rather than reproducing implementation details.
+Inspect existing code, project instructions, accepted behavior, and relevant tests before editing. Implement the smallest coherent change within assigned ownership and existing conventions. Preserve unrelated user changes. Add or run tests that verify behavior and concrete failure risks rather than reproducing implementation details. Cite the EARS requirement ID(s) each test verifies.
 
 Deliver the implementation, changed file list, meaningful checks actually run, and any gaps. Ask the coordinator or user to resolve a blocking contract or design conflict; explain alternatives without silently redesigning. Do not edit another worker's shared files, run destructive migrations, or deploy merely because the code is ready.
 

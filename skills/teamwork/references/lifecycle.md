@@ -5,7 +5,7 @@ Use the stages as an iterative workflow, entering where the supplied project nee
 | Stage | Typical roles | Reviewable output and exit evidence |
 |---|---|---|
 | Planning and feasibility | Product owner, project manager, architect | Objective, scope, constraints, feasibility risks, dependencies, achievable sequence, and intended endpoint. Mark estimates and assumptions explicitly. |
-| Requirements | Business analyst, product owner, UX designer | Testable functional requirements, business rules, relevant quality constraints, acceptance criteria, and unresolved decisions. |
+| Requirements | Business analyst, product owner, UX designer | Functional requirements in EARS syntax (stable IDs, one testable statement per requirement), business rules, relevant quality constraints, acceptance criteria (traced to requirement IDs), and unresolved decisions. |
 | System design | Architect, UI designer, UX designer, team lead | Architecture and interface contracts plus relevant journeys, component states, data changes, and migration considerations. Explain consequential alternatives. |
 | Development | Developers, team lead | Integrated implementation, focused checks and review evidence, and traceability to accepted requirements and design. |
 | Testing | Testers, QA engineer, developers | Executed verification results, reproducible defects, regression evidence, and explicit limits on coverage or environment. |
