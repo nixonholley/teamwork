@@ -101,18 +101,11 @@ Then, from your project directory:
 | Codex | `node install.mjs --client codex` — AGENTS.md + `.codex/agents/*.toml`; restart Codex |
 | Gemini CLI | `node install.mjs --client gemini` — GEMINI.md; run `/memory refresh` |
 | Cursor | `node install.mjs --client cursor` — `.cursor/rules/teamwork.md` + skills; restart Cursor |
-| Kilo Code | local checkout — see below |
+| Kilo Code | `node install.mjs --client kilo` — `.kilo/plugin/teamwork.ts` forwarding to your clone; restart Kilo Code |
 
-**Kilo Code** — no npm package; install from a local checkout (see below). Kilo has no typed skills field in its config schema, so skills are added loosely via `config.skills.paths`. The nested-orchestrator deny permission is not expressible in Kilo's agent config and is enforced by prompt discipline instead. Not yet verified live inside Kilo.
+Kilo has no typed skills field in its config schema, so skills are added loosely via `config.skills.paths`. The nested-orchestrator deny permission is not expressible in Kilo's agent config and is enforced by prompt discipline instead. Not yet verified live inside Kilo.
 
-```jsonc
-// kilo.jsonc — project or global (local checkout — no npm package)
-{
-  "plugin": ["./path/to/teamwork/src/kilo.ts"]
-}
-```
-
-Each installer copies the repo's `skills/*/SKILL.md` into the client's skills directory and generates the client's instruction/agent file from the shared content. OpenCode keeps the plugin-based install above; Kilo Code installs from the local checkout in this section.
+Each installer generates the client's entry point from the shared content — skills by copy (per client), or a forwarding plugin for Kilo Code. OpenCode keeps the plugin-based install above; all other clients install via the installer.
 
 ## 🧭 How it works
 
