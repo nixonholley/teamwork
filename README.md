@@ -78,15 +78,6 @@ opencode plugin add github:nixonholley/teamwork
 
 Then restart your client (or run `/reload`).
 
-**Local checkout** (for development):
-
-```jsonc
-// opencode.json(c) — project or global
-{
-  "plugins": ["./path/to/teamwork"]
-}
-```
-
 ## 🤖 Install (per CLI)
 
 The shared skill set (`skills/`) and agent definitions also install into the other common agentic CLIs — no npm publish; install from the GitHub repo:
