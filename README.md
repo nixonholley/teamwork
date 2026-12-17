@@ -4,10 +4,9 @@
 
 **Multi-repo, multi-role AI software delivery — orchestrated by OpenCode, gated by you.**
 
-
-![version](https://img.shields.io/badge/version-0.11.0-blue?style=flat-square)
+![version](https://img.shields.io/badge/version-0.12.0-blue?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-green?style=flat-square)
-![skills](https://img.shields.io/badge/skills-19-purple?style=flat-square)
+![skills](https://img.shields.io/badge/skills-20-purple?style=flat-square)
 ![agents](https://img.shields.io/badge/agents-2-orange?style=flat-square)
 
 </div>
@@ -24,7 +23,7 @@ Every functional requirement is written in EARS syntax (Ubiquitous / Event-drive
 
 | What | Detail |
 |---|---|
-| **Skills** | `teamwork` + 10 role skills + `overnight` + utility skills (product owner, project manager, team lead, software developer, tester, UI designer, UX designer, business analyst, software architect, QA engineer, README standardization, PR descriptions, versioning, conventional commit messages, conventional branch naming, Python/Rust project setup) |
+| **Skills** | `teamwork` + 10 role skills + `overnight` + utility skills (product owner, project manager, team lead, software developer, tester, UI designer, UX designer, business analyst, software architect, QA engineer, config for teamwork agents, README standardization, PR descriptions, versioning, conventional commit messages, conventional branch naming, Python/Rust project setup) |
 | **Agent** | `teamwork-worker` — subagent, default worker when no worker agent is configured |
 | **Agent** | `repo-orchestrator` — subagent, spawns workers in exactly one repo (nested-orchestrator spawn denied) |
 | **Command** | `/tw` — prints the current `.teamwork/state.md` state |
@@ -44,6 +43,7 @@ Standalone skills that work in any repository:
 - 🧾 `conventional-commit` — write commit messages following the Conventional Commits 1.0.0 spec.
 - 🐍 `python-project-setup` — bootstrap a new Python project (uv init, `src/`/`tests/`/`docs/`/`docker/`, gitignored `.env`, pydantic-settings `main.py` entrypoint). Optional Vite + React + TypeScript frontend.
 - 🦀 `rust-project-setup` — the same for Rust (cargo init, figment + validator `src/main.rs` entrypoint). Optional Vite + React + TypeScript frontend.
+- ⚙️ `teamwork-config` — configure teamwork: override the plugin-registered worker and repo-orchestrator agent defaults (model, steps, permissions) in OpenCode config — no plugin source edits.
 
 ## 🚀 Install
 
@@ -202,7 +202,7 @@ npm pack      # build a tarball for local install testing
 
 ## 🚧 Status
 
-Active development — version `0.10.0`, not yet published to npm.
+Active development — version `0.12.0`, not yet published to npm.
 
 ---
 
