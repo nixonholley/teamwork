@@ -178,8 +178,9 @@ Each installer generates the client's entry point from the shared content — sk
 ├── src/
 │   ├── index.ts     # OpenCode entrypoint — registers skills, agents, /tw command
 │   ├── kilo.ts      # Kilo Code entrypoint (same skills/agents, config-hook shapes)
-│   └── shared.ts    # skill reading + agent/command definitions
-├── skills/          # 19 skills — teamwork + 10 roles + overnight + 7 utility
+│   ├── shared-content.mjs   # skill reading + agent/command definitions (plain-JS — shared by the TS plugin and install.mjs)
+│   └── shared.ts    # re-export shim for shared-content.mjs
+├── skills/          # 20 skills — teamwork + overnight + 10 roles + 7 utility + 1 config
 │   └── teamwork/
 │       └── references/   # lifecycle, handoffs, worker-contract, commits, checklist
 ├── package.json
@@ -187,18 +188,6 @@ Each installer generates the client's entry point from the shared content — sk
 ```
 
 To extend the skill set, add a directory under `skills/` (e.g. `skills/readme/`) and the plugin picks it up automatically; edit `skills/teamwork/` and `skills/teamwork-*/` to change existing skills.
-
-## ⚙️ Develop
-
-```bash
-npm install
-```
-
-## ⚠️ Limits
-
-- Multi-repo flow is documented and registered; a live end-to-end two-stage run is still to be exercised before calling it production-ready.
-- Kilo Code integration is experimental and not yet verified live.
-- No test suite yet; verification is by manual/local use.
 
 ## 🚧 Status
 
