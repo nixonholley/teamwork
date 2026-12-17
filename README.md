@@ -15,6 +15,8 @@
 
 `teamwork` is an [OpenCode](https://opencode.ai) plugin that installs the **teamwork** skill set — a coordinated, stage-gated SDLC where one agent orchestrates a team of role-based agents, with every stage boundary paused for your explicit approval.
 
+**It is primarily an OpenCode plugin.** Support for the other common agentic CLIs (Kilo Code, Claude Code, Codex, Gemini CLI, Cursor) is provided on a best-effort basis — see [Install](#-install) for each client's path.
+
 Single-repo projects run a flat flow — the main agent ("the coordinator") spawns workers directly. Multi-repo projects run a two-tier flow — a top-level coordinator spawns **one `repo-orchestrator` per repo**, and each repo orchestrator spawns workers inside its own repo.
 
 Every functional requirement is written in EARS syntax (Ubiquitous / Event-driven / State-driven / Optional / Unwanted behavior) with a stable ID (e.g. `REQ-001`), and acceptance criteria, tests, and evidence trace back to those IDs through the lifecycle.
@@ -53,15 +55,9 @@ Standalone skills that work in any repository:
 opencode plugin add github:nixonholley/teamwork
 ```
 
-**Kilo Code** (experimental — mirrors the OpenCode command once the package is published):
-
-```bash
-kilo plugin teamwork
-```
-
 Then restart your client (or run `/reload`).
 
-**Local checkout** (for development, either client):
+**Local checkout** (for development):
 
 ```jsonc
 // opencode.json(c) — project or global
@@ -69,31 +65,6 @@ Then restart your client (or run `/reload`).
   "plugins": ["./path/to/teamwork"]
 }
 ```
-
-```jsonc
-// kilo.jsonc — project or global
-{
-  "plugin": ["./path/to/teamwork/src/kilo.ts"]
-}
-```
-
-**Published package** (when available):
-
-```jsonc
-// opencode.json(c)
-{
-  "plugins": ["teamwork"]
-}
-```
-
-```jsonc
-// kilo.jsonc
-{
-  "plugin": ["teamwork"]
-}
-```
-
-Both clients load the same `skills/` directory and agent definitions. Kilo has no typed skills field in its config schema, so skills are added loosely via `config.skills.paths`; the nested-orchestrator deny permission is not expressible in Kilo's agent config and is enforced by prompt discipline instead. Not yet verified live inside Kilo.
 
 ## 🤖 Install (per CLI)
 
@@ -112,8 +83,18 @@ Then, from your project directory:
 | Codex | `node install.mjs --client codex` — AGENTS.md + `.codex/agents/*.toml`; restart Codex |
 | Gemini CLI | `node install.mjs --client gemini` — GEMINI.md; run `/memory refresh` |
 | Cursor | `node install.mjs --client cursor` — `.cursor/rules/teamwork.md` + skills; restart Cursor |
+| Kilo Code | local checkout — see below |
 
-Each installer copies the repo's `skills/*/SKILL.md` into the client's skills directory and generates the client's instruction/agent file from the shared content. OpenCode and Kilo Code keep the existing plugin-based install above.
+**Kilo Code** — no npm package; install from a local checkout (see below). Kilo has no typed skills field in its config schema, so skills are added loosely via `config.skills.paths`. The nested-orchestrator deny permission is not expressible in Kilo's agent config and is enforced by prompt discipline instead. Not yet verified live inside Kilo.
+
+```jsonc
+// kilo.jsonc — project or global (local checkout — no npm package)
+{
+  "plugin": ["./path/to/teamwork/src/kilo.ts"]
+}
+```
+
+Each installer copies the repo's `skills/*/SKILL.md` into the client's skills directory and generates the client's instruction/agent file from the shared content. OpenCode keeps the plugin-based install above; Kilo Code installs from the local checkout in this section.
 
 ## 🧭 How it works
 
@@ -210,19 +191,17 @@ To extend the skill set, add a directory under `skills/` (e.g. `skills/readme/`)
 
 ```bash
 npm install
-npm pack      # build a tarball for local install testing
 ```
 
 ## ⚠️ Limits
 
-- Pre-1.0 — not yet published to npm.
 - Multi-repo flow is documented and registered; a live end-to-end two-stage run is still to be exercised before calling it production-ready.
 - Kilo Code integration is experimental and not yet verified live.
 - No test suite yet; verification is by manual/local use.
 
 ## 🚧 Status
 
-Active development — version `0.13.0`, not yet published to npm.
+Active development — version `0.13.0`.
 
 ---
 
