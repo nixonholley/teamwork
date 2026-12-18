@@ -4,7 +4,7 @@
 
 **Multi-repo, multi-role AI software delivery — orchestrated by OpenCode, gated by you.**
 
-![version](https://img.shields.io/badge/version-0.14.3-blue?style=flat-square)
+![version](https://img.shields.io/badge/version-0.14.4-blue?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-green?style=flat-square)
 ![skills](https://img.shields.io/badge/skills-20-purple?style=flat-square)
 ![agents](https://img.shields.io/badge/agents-2-orange?style=flat-square)
@@ -210,7 +210,7 @@ To extend the skill set, add a directory under `skills/` (e.g. `skills/readme/`)
 
 ## 🚧 Status
 
-Active development — version `0.14.3`.
+Active development — version `0.14.4`.
 
 ---
 
