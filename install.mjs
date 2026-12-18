@@ -115,14 +115,27 @@ if (client === "claude") {
   console.log("Reload: restart Kilo Code (or run /reload) so the plugin is picked up.")
 } else if (client === "cursor") {
   const rulesFile = path.join(cwd, ".cursor", "rules", "teamwork.md")
+  let existing = ""
   try {
-    await access(rulesFile)
+    existing = await readFile(rulesFile, "utf8")
+  } catch { /* new file */ }
+  const beginIdx = existing.indexOf(begin)
+  const endIdx = existing.indexOf(end)
+  const hasValidBlock = beginIdx !== -1 && endIdx !== -1 && endIdx > beginIdx
+  if (existing && !hasValidBlock) {
+    // Existing user-owned file with no valid teamwork marker block — never overwrite.
     console.error(`Refusing to overwrite ${rulesFile}: it exists and is not installer-owned. ` +
       "Remove it or rename it, then re-run the installer.")
     process.exit(1)
-  } catch { /* not present — proceed */ }
+  }
   await mkdir(path.dirname(rulesFile), { recursive: true })
-  await writeFile(rulesFile, instructionBlock({ markers: false }) + "\n", "utf8")
+  if (existing) {
+    await markerAppend(rulesFile, instructionBlock())
+    console.log(`Updated teamwork Cursor rules: .cursor/rules/teamwork.md in place`)
+  } else {
+    await writeFile(rulesFile, instructionBlock() + "\n", "utf8")
+    console.log(`Installed teamwork for Cursor: .cursor/rules/teamwork.md`)
+  }
   const n = await copySkills(".cursor/skills")
   console.log(`Installed teamwork for Cursor: .cursor/rules/teamwork.md + ${n} skills -> .cursor/skills/`)
   console.log("Reload: restart Cursor (or reload the window) so .cursor/rules/teamwork.md is picked up.")

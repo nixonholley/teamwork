@@ -1,6 +1,6 @@
 {
   "name": "teamwork",
-  "version": "0.13.0",
+  "version": "0.14.4",
   "description": "Coordinator and role-agent teamwork skill set for OpenCode",
   "type": "module",
   "license": "MIT",
@@ -10,9 +10,13 @@
   },
   "files": [
     "src",
-    "skills"
+    "skills",
+    "docs/feature-suite-requirements.md"
   ],
   "engines": {
     "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/"
   }
 }
