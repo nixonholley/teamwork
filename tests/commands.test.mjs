@@ -265,3 +265,45 @@ test("REQ-002 R3: resume brief separates recorded evidence from next-worker prod
     assert.doesNotMatch(out, /Required evidence: command, exit code, result, timeApprox, commits \(verified\), uncommitted work \(claim \+ actual\) — NONE recorded/)
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
+
+// Legacy narrative output: status prints the full narrative and bullet-style Stage/Next handoff fields
+test("REQ-001 legacy: status prints narrative and bullet-style Stage/Next handoff fields", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "tw-cmd-"))
+  try {
+    await mkdir(path.join(dir, ".teamwork"), { recursive: true })
+    await writeFile(path.join(dir, ".teamwork", "state.md"),
+      `# Teamwork state\n\n## Objective: fixture\n- Stage: Development (Design approved)\n- Next handoff: Software Developer regresses legacy output\n`)
+    const out = await runTw(dir, ["status"])
+    assert.match(out, /LEGACY/)
+    assert.match(out, /Stage: Development \(Design approved\)/)
+    assert.match(out, /Next handoff: Software Developer regresses legacy output/)
+    assert.match(out, /## Objective: fixture/)
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+// Legacy narrative output: "## Current stage"/"## Next handoff" sections are used when bullets are absent
+test("REQ-001 legacy: section headings take precedence when present", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "tw-cmd-"))
+  try {
+    await mkdir(path.join(dir, ".teamwork"), { recursive: true })
+    await writeFile(path.join(dir, ".teamwork", "state.md"),
+      `# Teamwork state\n\n## Current stage\nDevelopment — section heading\n\n## Next handoff\nSoftware Developer section handoff\n`)
+    const out = await runTw(dir, ["status"])
+    assert.match(out, /Stage: Development — section heading/)
+    assert.match(out, /Next handoff: Software Developer section handoff/)
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+// Legacy narrative output: absent fields are not invented
+test("REQ-001 legacy: absent stage/next handoff are omitted, never invented", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "tw-cmd-"))
+  try {
+    await mkdir(path.join(dir, ".teamwork"), { recursive: true })
+    await writeFile(path.join(dir, ".teamwork", "state.md"), "# Teamwork state\n\nno fields here\n")
+    const out = await runTw(dir, ["status"])
+    assert.match(out, /LEGACY/)
+    assert.doesNotMatch(out, /Stage:/)
+    assert.doesNotMatch(out, /Next handoff:/)
+    assert.match(out, /no fields here/)
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})

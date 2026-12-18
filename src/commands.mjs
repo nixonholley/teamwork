@@ -18,8 +18,28 @@ export function usage() {
 
 function narrativeSection(narrative, heading) {
   // Extract a "## <heading>" section (until the next "## " heading or EOF).
-  const re = new RegExp(`^## ${heading}[^\\n]*\\n([\\s\\S]*?)(?=\\n## |$)`, "m")
-  const m = String(narrative ?? "").match(re)
+  const lines = String(narrative ?? "").split(/\r?\n/)
+  const headingRe = new RegExp(`^## ${heading}(?:\\s|$)`)
+  const start = lines.findIndex((l) => headingRe.test(l))
+  if (start === -1) return null
+  let end = lines.length
+  for (let i = start + 1; i < lines.length; i++) {
+    if (/^## /.test(lines[i])) { end = i; break }
+  }
+  return lines.slice(start + 1, end).join("\n").trim() || null
+}
+
+// Current stage / next handoff: "## <heading>" section first, then "- <Label>: value" bullet.
+function narrativeStage(narrative) {
+  return narrativeField(narrative, "Current stage", /^-\s*Stage:\s*(.+)$/m)
+}
+function narrativeNextHandoff(narrative) {
+  return narrativeField(narrative, "Next handoff", /^-\s*Next handoff:\s*(.+)$/m)
+}
+function narrativeField(narrative, heading, bulletPattern) {
+  const section = narrativeSection(narrative, heading)
+  if (section) return section.split("\n")[0].trim()
+  const m = String(narrative ?? "").match(bulletPattern)
   return m ? m[1].trim() : null
 }
 
@@ -89,11 +109,18 @@ export async function cmdStatus(cwd) {
   }
   const lines = [`## /tw status — ${s.file}`, ""]
   if (s.corrupt) lines.push(`BLOCKED: ${s.issues.join("; ")}`, "", "Narrative fallback (not a passing gate):", s.narrative, "")
-  if (s.legacy) lines.push(`LEGACY: no structured metadata fence — narrative reading only`, "")
+  if (s.legacy) {
+    lines.push(`LEGACY: no structured metadata fence — narrative reading only`, "")
+    const stage = narrativeStage(s.narrative)
+    const nextHandoff = narrativeNextHandoff(s.narrative)
+    if (stage) lines.push(`Stage: ${stage}`)
+    if (nextHandoff) lines.push(`Next handoff: ${nextHandoff}`)
+    lines.push("", "Narrative:", s.narrative, "")
+  }
   if (s.metadata) {
     const meta = s.metadata
-    const stage = narrativeSection(s.narrative, "Current stage")?.split("\n")[0] ?? null
-    const nextHandoff = narrativeSection(s.narrative, "Next handoff")
+    const stage = narrativeStage(s.narrative)
+    const nextHandoff = narrativeNextHandoff(s.narrative)
     lines.push(`Current stage: ${stage ?? "(not recorded in narrative or metadata)"}`)
     lines.push(`Objective: ${meta.objective ?? "(not recorded)"}`)
     lines.push(`Baseline: ${meta.baseline?.revision ?? "(not recorded)"}${meta.baseline?.date ? ` (${meta.baseline.date})` : ""}`)
@@ -229,7 +256,7 @@ export async function cmdResume(cwd) {
   for (const d of drift) lines.push(`  - ${d}`)
 
   // Next worker brief: recorded evidence vs what the next worker must produce; no duplication.
-  const nextHandoff = narrativeSection(s.narrative, "Next handoff")
+  const nextHandoff = narrativeNextHandoff(s.narrative)
   const pending = (meta.requirements ?? []).filter((r) => r.status !== "done")
   const firstPending = pending[0]
   const nextGate = (meta.gates ?? []).filter((g) => !g.invalidated).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0]
