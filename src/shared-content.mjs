@@ -50,6 +50,6 @@ export const AGENTS = {
 
 export const TW_COMMAND = {
   name: "tw",
-  description: "Show current teamwork state",
-  template: "Read .teamwork/state.md in the current project and report its contents.",
+  description: "Show current teamwork state (status/resume/trace/history)",
+  template: "Read .teamwork/state.md in the current project and report its contents. Run /tw status for a dashboard, /tw resume to reconcile against live git, /tw trace <REQ-ID> for requirement coverage, or /tw history for the chronological gate record. Non-OpenCode clients get prompt-only guidance; evidence validation is command-layer and cannot veto a gate.",
 }

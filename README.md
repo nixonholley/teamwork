@@ -28,7 +28,22 @@ Every functional requirement is written in EARS syntax (Ubiquitous / Event-drive
 | **Skills** | `teamwork` + `overnight` + 10 role skills + utility skills |
 | **Agent** | `teamwork-worker` — subagent, default worker when no worker agent is configured |
 | **Agent** | `repo-orchestrator` — subagent, spawns workers in exactly one repo (nested-orchestrator spawn denied) |
-| **Command** | `/tw` — prints the current `.teamwork/state.md` state |
+| **Command** | `/tw` — one dispatching command: `status` (default), `resume`, `trace <REQ-ID>`, `history` |
+
+## 🧾 `/tw` command suite
+
+One `/tw` command dispatches four read-only subcommands over `.teamwork/state.md` and Git. It never writes state.
+
+| Subcommand | Behavior |
+|---|---|
+| `/tw status` (default) | One-screen dashboard: objective/baseline, repositories, requirements, blockers, evidence verification, gates, next approval; multi-repo schedule from the shared planner |
+| `/tw resume` | Read-only reconciliation against live `git status`/`diff`/`log` (excludes `.teamwork/`); flags stale/invalidated approvals and baseline drift; stops on missing/unreadable state; never writes a snapshot |
+| `/tw trace <REQ-ID>` | Walks requirement → acceptance criteria (from `docs/feature-suite-requirements.md`) → tests citing the ID → evidence → gate records; reports `test missing` / `evidence missing` / `gate not recorded` / `unverified evidence` gaps; unknown IDs error |
+| `/tw history` | Chronological gate records with baseline revisions and invalidation reasons; never invents records or dates |
+
+Evidence validation (command layer): each handoff is checked for command, exit code, result, approximate time, commits (verified against live git), and uncommitted work, then reported as `gate: PASS — evidence verified`, `gate: BLOCKED — <issues>`, or `gate: FLAGGED — <issues>`. It is **not** an OpenCode runtime gate veto — no flag bypasses it, and any coordinator override requires explicit user approval with a recorded who/when/why. Non-OpenCode clients (Claude, Codex, Gemini, Cursor, Kilo) receive prompt-only guidance; the installer cannot enforce evidence validation. The OpenCode plugin load path and the `prompt.text` argument shape remain unverified — if subcommand arguments do not flow, the command falls back to `status`.
+
+The multi-repo dependency planner is a shared library (`src/planner.mjs`) invoked by the coordinator, not a `/tw` subcommand — no `/tw plan` is registered.
 
 ## 🧭 How it works
 
