@@ -68,7 +68,7 @@ test("REQ-002 D1/D2: resume names drift and affected approval for done requireme
       `# Teamwork state\n\n## Current stage\nDevelopment (dirty tree)\n\n## Structured metadata\n\n\`\`\`json\n${JSON.stringify({ version: 1, objective: "t", baseline: { revision: head, date: "2026-12-18" }, repos: [{ path: "repo-a", role: "primary", purpose: "main", dependsOn: [], owns: ["src/**"] }], requirements: [{ id: "REQ-001", acceptance: ["AC-001-1"], status: "done" }], gates: [{ id: "g1", stage: "Development", scope: "REQ-001", baselineRevision: head, approval: "user", date: "2026-12-18", invalidated: null }], evidence: [{ requirement: "REQ-001", command: "npm test", exitCode: 0, result: "pass", timeApprox: "10s", uncommitted: false, commits: [] }] }, null, 2)}\n\`\`\`\n`)
     const out = await runTw(dir, ["resume"])
     assert.match(out, /requirement REQ-001 reported done but working tree has uncommitted work/)
-    assert.match(out, /affected approvals: g1/)
+    assert.match(out, /affected approvals for REQ-001: g1/)
     assert.match(out, /evidence for REQ-001 not verified|evidence for REQ-001 claims/)
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
@@ -305,5 +305,32 @@ test("REQ-001 legacy: absent stage/next handoff are omitted, never invented", as
     assert.doesNotMatch(out, /Stage:/)
     assert.doesNotMatch(out, /Next handoff:/)
     assert.match(out, /no fields here/)
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+// REQ-002 dedup: same evidence is not reported twice in drift output
+test("REQ-002: resume reports a done requirement's evidence exactly once", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "tw-cmd-"))
+  try {
+    const { execFileSync } = await import("node:child_process")
+    const { readFile: rf, writeFile: wf } = await import("node:fs/promises")
+    execFileSync("git", ["init", "-q"], { cwd: dir })
+    execFileSync("git", ["config", "user.email", "t@t.local"], { cwd: dir })
+    execFileSync("git", ["config", "user.name", "t"], { cwd: dir })
+    await wf(path.join(dir, "f.txt"), "one")
+    execFileSync("git", ["add", "f.txt"], { cwd: dir })
+    execFileSync("git", ["commit", "-q", "-m", "one"], { cwd: dir })
+    const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: dir }).toString().trim()
+    await wf(path.join(dir, "f.txt"), "two") // dirty tree
+    await mkdir(path.join(dir, ".teamwork"), { recursive: true })
+    await writeFile(path.join(dir, ".teamwork", "state.md"),
+      `# Teamwork state\n\n## Structured metadata\n\n\`\`\`json\n${JSON.stringify({ version: 1, objective: "t", baseline: { revision: head, date: "2026-12-18" }, repos: [], requirements: [{ id: "REQ-001", acceptance: ["AC-001-1"], status: "done" }], gates: [{ id: "g1", stage: "Development", scope: "REQ-001", baselineRevision: head, approval: "user", date: "2026-12-18", invalidated: null }], evidence: [{ requirement: "REQ-001", command: "npm test", exitCode: 0, result: "pass", timeApprox: "10s", uncommitted: false, commits: [] }] }, null, 2)}\n\`\`\`\n`)
+    const out = await runTw(dir, ["resume"])
+    const uncommittedHits = out.split("claims uncommitted=false").length - 1
+    assert.equal(uncommittedHits, 1, "evidence drift reported exactly once")
+    assert.match(out, /affected approvals for REQ-001: g1/)
+    assert.match(out, /FLAGGED/)
+    // Affected approvals must not appear before the FLAGGED drift report
+    assert.ok(out.indexOf("FLAGGED") < out.indexOf("affected approvals for REQ-001"), "affected approvals live inside the drift report")
   } finally { await rm(dir, { recursive: true, force: true }) }
 })

@@ -224,20 +224,11 @@ export async function cmdResume(cwd) {
 
   const drift = []
   // Reported completion claims vs actual Git state. Drops the dead uncommittedExpectation path.
-  const evidenceByReq = new Map((meta.evidence ?? []).map((e) => [e.requirement, e]))
   for (const req of meta.requirements ?? []) {
-    if (req.status === "done") {
-      if (actualUncommitted === true) {
-        drift.push(`requirement ${req.id} reported done but working tree has uncommitted work: ${status.files.join(", ")}`)
-        const affected = (meta.gates ?? []).filter((g) => !g.invalidated)
-        lines.push(`affected approvals: ${affected.length ? affected.map((g) => `${g.id ?? "?"} (${g.stage} / ${g.scope})`).join(", ") : "(none non-invalidated)"}`)
-      }
-      const ev = evidenceByReq.get(req.id)
-      if (ev) {
-        const v = await verifyEvidence(cwd, ev)
-        if (v.status !== "pass") drift.push(`${req.id} evidence unverified: ${v.issues.join("; ")}`)
-        else if (ev.uncommitted !== actualUncommitted && actualUncommitted !== null) drift.push(`${req.id} evidence claims uncommitted=${ev.uncommitted} but tree is ${actualUncommitted ? "dirty" : "clean"}`)
-      }
+    if (req.status === "done" && actualUncommitted === true) {
+      drift.push(`requirement ${req.id} reported done but working tree has uncommitted work: ${status.files.join(", ")}`)
+      const affected = (meta.gates ?? []).filter((g) => !g.invalidated)
+      drift.push(`affected approvals for ${req.id}: ${affected.length ? affected.map((g) => `${g.id ?? "?"} (${g.stage} / ${g.scope})`).join(", ") : "(none non-invalidated)"}`)
     }
   }
   // Evidence claims regardless of requirement status.

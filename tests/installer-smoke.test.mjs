@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { mkdtemp, rm, readFile, access, mkdir } from "node:fs/promises"
+import { mkdtemp, rm, readFile, access, mkdir, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { execFileSync } from "node:child_process"
@@ -96,4 +96,57 @@ test("REQ-007 AC-007-4: OpenCode plugin load path is documented unverified", asy
   assert.match(src, /export default/)
   // Live OpenCode load-path verification requires a running OpenCode runtime;
   // it is explicitly not claimed by this suite.
+})
+
+// REQ-007 cursor: fresh install writes a marker-wrapped block; re-run updates in place and preserves surrounding user content
+test("REQ-007: Cursor rules file is idempotent and preserves surrounding content", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "tw-inst-cursor-"))
+  try {
+    const first = await runInstaller(dir, "cursor")
+    assert.equal(first.code, 0, first.err)
+    const rules = path.join(dir, ".cursor", "rules", "teamwork.md")
+    const fresh = await readFile(rules, "utf8")
+    assert.match(fresh, /<!-- teamwork:begin -->/)
+    assert.match(fresh, /<!-- teamwork:end -->/)
+
+    // Simulate surrounding user content around the block, then re-run
+    await writeFile(rules, "# header\n\n" + fresh.trim() + "\n\n# footer\n")
+    const before = await readFile(rules, "utf8")
+    const rerun = await runInstaller(dir, "cursor")
+    assert.equal(rerun.code, 0, rerun.err)
+    const after = await readFile(rules, "utf8")
+    assert.match(after, /# header/)
+    assert.match(after, /# footer/)
+    assert.equal(after.split("<!-- teamwork:begin -->").length - 1, 1, "markers duplicated")
+    assert.equal(after.split("## teamwork").length - 1, 1, "teamwork section duplicated")
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+// REQ-007: existing unmarked cursor file refuses to be overwritten (no-clobber preserved)
+test("REQ-007: existing unmarked Cursor rules file is refused and unchanged", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "tw-inst-cursor-"))
+  try {
+    const rules = path.join(dir, ".cursor", "rules", "teamwork.md")
+    await mkdir(path.dirname(rules), { recursive: true })
+    await writeFile(rules, "# user content\n\nnot installer-owned\n")
+    const before = await readFile(rules, "utf8")
+    const r = await runInstaller(dir, "cursor")
+    assert.notEqual(r.code, 0)
+    const after = await readFile(rules, "utf8")
+    assert.equal(after, before)
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+// REQ-007: invalid marker block (end before begin) is treated as unmarked — refused, unchanged
+test("REQ-007: invalid cursor marker block is refused and unchanged", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "tw-inst-cursor-"))
+  try {
+    const rules = path.join(dir, ".cursor", "rules", "teamwork.md")
+    await mkdir(path.dirname(rules), { recursive: true })
+    await writeFile(rules, "<!-- teamwork:end -->\nbroken\n<!-- teamwork:begin -->\n")
+    const before = await readFile(rules, "utf8")
+    const r = await runInstaller(dir, "cursor")
+    assert.notEqual(r.code, 0)
+    assert.equal(await readFile(rules, "utf8"), before)
+  } finally { await rm(dir, { recursive: true, force: true }) }
 })
