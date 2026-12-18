@@ -10,7 +10,8 @@
   },
   "files": [
     "src",
-    "skills"
+    "skills",
+    "docs/feature-suite-requirements.md"
   ],
   "engines": {
     "node": ">=20"

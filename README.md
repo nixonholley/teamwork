@@ -38,8 +38,12 @@ One `/tw` command dispatches four read-only subcommands over `.teamwork/state.md
 |---|---|
 | `/tw status` (default) | One-screen dashboard: objective/baseline, repositories, requirements, blockers, evidence verification, gates, next approval; multi-repo schedule from the shared planner |
 | `/tw resume` | Read-only reconciliation against live `git status`/`diff`/`log` (excludes `.teamwork/`); flags stale/invalidated approvals and baseline drift; stops on missing/unreadable state; never writes a snapshot |
-| `/tw trace <REQ-ID>` | Walks requirement → acceptance criteria (from `docs/feature-suite-requirements.md`) → tests citing the ID → evidence → gate records; reports `test missing` / `evidence missing` / `gate not recorded` / `unverified evidence` gaps; unknown IDs error |
+| `/tw trace <REQ-ID>` | Walks requirement → acceptance criteria (requirements doc, falling back to the packaged copy) → tests citing the ID → evidence → gate records; reports `test missing` / `evidence missing` / `gate not recorded` / `acceptance coverage gap` / `unverified evidence` gaps; unknown IDs error |
 | `/tw history` | Chronological gate records with baseline revisions and invalidation reasons; never invents records or dates |
+
+The recorded `validation.status`/`validation.issues` in evidence records are **recomputed at report time**; the report must never present a stale recorded status as verified — and an override record never flips a blocked gate to pass.
+
+The requirements document is resolved from the project (`docs/feature-suite-requirements.md`) first, and falls back to the copy shipped inside the package (`docs/feature-suite-requirements.md`) for installed consumers — so `/tw trace` works in projects that do not carry the doc.
 
 Evidence validation (command layer): each handoff is checked for command, exit code, result, approximate time, commits (verified against live git), and uncommitted work, then reported as `gate: PASS — evidence verified`, `gate: BLOCKED — <issues>`, or `gate: FLAGGED — <issues>`. It is **not** an OpenCode runtime gate veto — no flag bypasses it, and any coordinator override requires explicit user approval with a recorded who/when/why. Non-OpenCode clients (Claude, Codex, Gemini, Cursor, Kilo) receive prompt-only guidance; the installer cannot enforce evidence validation. The OpenCode plugin load path and the `prompt.text` argument shape remain unverified — if subcommand arguments do not flow, the command falls back to `status`.
 

@@ -1,6 +1,5 @@
 // Read-only Git helpers. Never mutates the repository.
 import { execFile } from "node:child_process"
-import path from "node:path"
 
 async function git(cwd, args) {
   return new Promise((resolve) => {
@@ -29,9 +28,16 @@ export async function gitHead(cwd) {
   return ok ? stdout.trim() : null
 }
 
+// Returns the object type ("commit", "blob", ...) or null when git could not answer
+// (unknown hash, unavailable git, or not a repository).
+export async function gitObjectType(cwd, hash) {
+  const { ok, stdout } = await git(cwd, ["cat-file", "-t", hash])
+  return ok ? stdout.trim() : null
+}
+
 export async function gitCommitExists(cwd, hash) {
-  const { ok } = await git(cwd, ["cat-file", "-t", hash])
-  return ok
+  // Only real commit objects satisfy an evidence commit reference.
+  return (await gitObjectType(cwd, hash)) === "commit"
 }
 
 export async function gitLog(cwd, limit = 20) {

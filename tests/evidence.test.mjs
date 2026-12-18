@@ -54,3 +54,30 @@ test("REQ-004: uncommitted mismatch flags the gate", () => {
   const r = validateHandoff({ ...valid, uncommitted: false }, { actualUncommitted: true })
   assert.equal(r.status, "flagged")
 })
+
+// REQ-004 D10: non-commit git objects must fail evidence validation
+test("REQ-004 D10: non-commit git objects fail as not-a-commit", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "tw-ev-"))
+  try {
+    execFileSync("git", ["init", "-q"], { cwd: dir })
+    execFileSync("git", ["config", "user.email", "t@t.local"], { cwd: dir })
+    execFileSync("git", ["config", "user.name", "t"], { cwd: dir })
+    await writeFile(path.join(dir, "f.txt"), "x")
+    execFileSync("git", ["add", "f.txt"], { cwd: dir })
+    execFileSync("git", ["commit", "-q", "-m", "init"], { cwd: dir })
+    const blobHash = execFileSync("git", ["hash-object", "f.txt"], { cwd: dir }).toString().trim()
+    const r = await verifyEvidence(dir, { ...valid, commits: [blobHash] })
+    assert.equal(r.status, "blocked")
+    assert.ok(r.issues.some((i) => i.includes("not a commit")))
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+// REQ-004 D10: unavailable Git actuals are flagged honestly, never silently passed
+test("REQ-004 D10: unavailable git actuals are flagged, not silently passed", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "tw-ev-")) // not a git repository
+  try {
+    const r = await verifyEvidence(dir, { ...valid, commits: ["deadbeef"] })
+    assert.notEqual(r.status, "pass")
+    assert.ok(r.issues.some((i) => i.includes("unavailable") || i.includes("not a git")))
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})

@@ -1,41 +1,57 @@
 // Shared /tw report dispatcher. No writes to state; read-only over state and Git.
-import { readFile } from "node:fs/promises"
+import { readFile, readdir } from "node:fs/promises"
 import path from "node:path"
+import { fileURLToPath } from "node:url"
 import * as state from "./state.mjs"
 import * as git from "./git.mjs"
 import { validateHandoff, verifyEvidence, formatGate } from "./evidence.mjs"
 import { plan as planDeps, formatPlan } from "./planner.mjs"
 
+const repoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..")
+
 const SUBCOMMANDS = ["status", "resume", "trace", "history"]
+const HAND_OFF_REQUIRED = ["command", "exit code", "result", "timeApprox", "commits (verified)", "uncommitted work (claim + actual)"]
 
 export function usage() {
   return `Usage: /tw status | /tw resume | /tw trace <REQ-ID> | /tw history\nDefaults to status. Reports are read-only; OpenCode runtime gate-veto is not claimed.`
 }
 
+function narrativeSection(narrative, heading) {
+  // Extract a "## <heading>" section (until the next "## " heading or EOF).
+  const re = new RegExp(`^## ${heading}[^\\n]*\\n([\\s\\S]*?)(?=\\n## |$)`, "m")
+  const m = String(narrative ?? "").match(re)
+  return m ? m[1].trim() : null
+}
+
 export async function parseRequirementsDoc(cwd) {
-  const file = path.join(cwd, "docs", "feature-suite-requirements.md")
-  let markdown
-  try {
-    markdown = await readFile(file, "utf8")
-  } catch {
-    return { found: false, requirements: {}, issues: ["requirements document missing"] }
+  // Project doc first; otherwise fall back to the requirements doc shipped in the package.
+  const candidates = [
+    { path: path.join(cwd, "docs", "feature-suite-requirements.md"), source: "project" },
+    { path: path.join(repoRoot, "docs", "feature-suite-requirements.md"), source: "packaged" },
+  ]
+  for (const candidate of candidates) {
+    let markdown
+    try {
+      markdown = await readFile(candidate.path, "utf8")
+    } catch { continue }
+    const sections = markdown.split(/^## /m)
+    const requirements = {}
+    for (const section of sections) {
+      const m = section.match(/^(REQ-\d+)/)
+      if (!m) continue
+      const id = m[1]
+      const acs = [...section.matchAll(/AC-\d+-\d+/g)].map((x) => x[0])
+      requirements[id] = [...new Set(acs)]
+    }
+    return { found: true, source: candidate.source, path: candidate.path, requirements, issues: [] }
   }
-  const sections = markdown.split(/^## /m)
-  const requirements = {}
-  for (const section of sections) {
-    const m = section.match(/^(REQ-\d+)/)
-    if (!m) continue
-    const id = m[1]
-    const acs = [...section.matchAll(/AC-\d+-\d+/g)].map((x) => x[0])
-    requirements[id] = [...new Set(acs)]
-  }
-  return { found: true, requirements, issues: [] }
+  return { found: false, source: "missing", path: null, requirements: {}, issues: ["requirements document missing (project and packaged fallback)"] }
 }
 
 export async function findTests(cwd, reqId) {
   const dir = path.join(cwd, "tests")
   try {
-    const entries = await import("node:fs/promises").then((m) => m.readdir(dir))
+    const entries = await readdir(dir)
     const hits = []
     for (const f of entries) {
       if (!f.endsWith(".test.mjs") && !f.endsWith(".test.js")) continue
@@ -48,12 +64,26 @@ export async function findTests(cwd, reqId) {
   }
 }
 
-async function loadStateSafe(cwd) {
-  return await state.loadState(cwd)
+function parseMeta(meta) {
+  return meta ?? {}
+}
+
+async function evidenceBlockers(cwd, meta) {
+  // Returns { evidenceResults: [{ requirement, verdict }], gaps: [strings], blockers: [strings] }
+  const evidenceResults = []
+  const gaps = []
+  const blockers = []
+  for (const ev of meta.evidence ?? []) {
+    const v = await verifyEvidence(cwd, ev)
+    evidenceResults.push({ requirement: ev.requirement, verdict: v })
+    if (v.status === "blocked") blockers.push(`${ev.requirement}: evidence blocked — ${v.issues.join("; ")}`)
+    else if (v.status === "flagged") gaps.push(`${ev.requirement}: evidence flagged — ${v.issues.join("; ")}`)
+  }
+  return { evidenceResults, gaps, blockers }
 }
 
 export async function cmdStatus(cwd) {
-  const s = await loadStateSafe(cwd)
+  const s = await state.loadState(cwd)
   if (!s.found) {
     return `No .teamwork/state.md found in the current project.\nNext step: run /tw resume after an initial coordinator state file is created, or create .teamwork/state.md with a structured metadata fence (see docs/feature-suite-design.md).`
   }
@@ -62,26 +92,47 @@ export async function cmdStatus(cwd) {
   if (s.legacy) lines.push(`LEGACY: no structured metadata fence — narrative reading only`, "")
   if (s.metadata) {
     const meta = s.metadata
+    const stage = narrativeSection(s.narrative, "Current stage")?.split("\n")[0] ?? null
+    const nextHandoff = narrativeSection(s.narrative, "Next handoff")
+    lines.push(`Current stage: ${stage ?? "(not recorded in narrative or metadata)"}`)
     lines.push(`Objective: ${meta.objective ?? "(not recorded)"}`)
     lines.push(`Baseline: ${meta.baseline?.revision ?? "(not recorded)"}${meta.baseline?.date ? ` (${meta.baseline.date})` : ""}`)
-    lines.push("", "Repositories:")
-    for (const repo of meta.repos ?? []) lines.push(`  - ${repo.path} — role: ${repo.role}${repo.purpose ? ` — ${repo.purpose}` : ""}`)
-    lines.push("", "Requirements:")
-    for (const r of meta.requirements ?? []) lines.push(`  - ${r.id} — ${r.status ?? "unknown"}`)
-    lines.push("", "Blockers / issues:")
-    if (s.issues.length === 0) lines.push("  none")
-    else for (const i of s.issues) lines.push(`  - ${i}`)
 
-    // Evidence verification per requirement.
-    const reqIds = new Set((meta.evidence ?? []).map((e) => e.requirement))
-    lines.push("", "Evidence:")
-    let gateIssues = 0
-    for (const ev of meta.evidence ?? []) {
-      const v = await verifyEvidence(cwd, ev)
-      gateIssues += v.issues.length ? 1 : 0
-      lines.push(`  - ${ev.requirement}: ${formatGate(v)}`)
+    // Requirements + status.
+    const reqs = meta.requirements ?? []
+    const counts = { done: 0, "in-progress": 0, planned: 0 }
+    for (const r of reqs) counts[r.status === "done" ? "done" : r.status === "in-progress" ? "in-progress" : "planned"]++
+    lines.push("", `Requirements: ${reqs.length} declared (${counts.done} done, ${counts["in-progress"]} in progress, ${counts.planned} planned)`)
+    for (const r of reqs) lines.push(`  - ${r.id} — ${r.status ?? "unknown"}`)
+
+    // Repositories + ownership.
+    lines.push("", "Repositories and ownership:")
+    if (!(meta.repos ?? []).length) lines.push("  none recorded")
+    for (const repo of meta.repos ?? []) {
+      lines.push(`  - ${repo.path} — role: ${repo.role}${repo.purpose ? ` — ${repo.purpose}` : ""}`)
+      lines.push(`    owns: ${(repo.owns ?? []).join(", ") || "(none declared)"}`)
     }
-    if (!(meta.evidence ?? []).length) lines.push("  none recorded")
+
+    // Evidence: aggregate gaps and blockers. Overrides never flip a blocked gate to pass.
+    const { evidenceResults, gaps, blockers } = await evidenceBlockers(cwd, meta)
+    lines.push("", "Evidence:")
+    if (!evidenceResults.length) lines.push("  none recorded")
+    for (const er of evidenceResults) {
+      // Reported validation status/issues are recomputed at report time — recorded values are not trusted.
+      lines.push(`  - ${er.requirement}: ${formatGate(er.verdict)}`)
+    }
+    const gatesInv = (meta.gates ?? []).filter((g) => g.invalidated)
+    const indexedBlockers = blockers.map((b) => `blocked — ${b}`)
+    const indexedGaps = gaps.map((g) => `flagged — ${g}`)
+    if (gatesInv.length) for (const g of gatesInv) indexedGaps.push(`invalidated gate — ${g.id ?? "?"}: ${g.invalidated?.reason ?? "?"}`)
+    if (s.issues.length) for (const i of s.issues) indexedGaps.push(`metadata issue — ${i}`)
+    const allGaps = [...indexedBlockers, ...indexedGaps]
+    if (allGaps.length) {
+      lines.push("", `Gaps and blockers (${allGaps.length}):`)
+      for (const g of allGaps) lines.push(`  - ${g}`)
+    } else {
+      lines.push("No evidence gaps or blockers.")
+    }
 
     lines.push("", "Gates:")
     for (const g of meta.gates ?? []) {
@@ -91,27 +142,34 @@ export async function cmdStatus(cwd) {
     if (!(meta.gates ?? []).length) lines.push("  none recorded")
 
     // Multi-repo schedule when declared.
-    if (meta.repos?.length) {
+    if ((meta.repos ?? []).length) {
       const result = planDeps(meta.repos)
       lines.push("", "Multi-repo schedule (shared planner, coordinator retains assignment):", formatPlan(result))
     }
 
-    if (!s.corrupt && !s.legacy) {
-      const pending = (meta.requirements ?? []).filter((r) => r.status !== "done").map((r) => r.id)
-      lines.push("", "Next approval required:")
-      const gate = (meta.gates ?? []).filter((g) => !g.invalidated).pop()
-      if (gate) lines.push(`  ${gate.stage} gate — scope: ${gate.scope} (baseline ${gate.baselineRevision})`)
-      lines.push(pending.length ? `  Pending requirements: ${pending.join(", ")}` : "  All requirements marked done.")
+    // Next approval: derive from the first pending requirement or gate, not the last approved gate.
+    const pending = reqs.filter((r) => r.status !== "done")
+    lines.push("", "Next approval required:")
+    if (pending.length) {
+      const first = pending[0]
+      lines.push(`  ${first.id} (${first.status ?? "unknown"}) — first pending requirement`)
+      const gate = (meta.gates ?? []).filter((g) => !g.invalidated).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0]
+      if (gate) lines.push(`  Related gate: ${gate.id ?? "?"} (${gate.stage} / ${gate.scope}) — not presented as approved by this report`)
+    } else {
+      const live = (meta.gates ?? []).filter((g) => !g.invalidated).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0]
+      if (live) lines.push(`  ${live.stage} gate — scope: ${live.scope} (baseline ${live.baselineRevision})`)
+      else lines.push("  All requirements marked done.")
     }
+    if (nextHandoff) lines.push(`Next handoff (narrative): ${nextHandoff.split("\n")[0]}`)
   }
   if (s.corrupt) lines.push("", "BLOCKED: metadata is corrupt — refusing to present a passing gate. See narrative above.")
   return lines.join("\n")
 }
 
 export async function cmdResume(cwd) {
-  const s = await loadStateSafe(cwd)
+  const s = await state.loadState(cwd)
   if (!s.found) {
-    return `No .teamwork/state.md found in the current project — reconciliation stops. Git alone will not reconstruct state.\nNext step: create .teamwork/state.md with structured metadata, then run /tw resume.`
+    return `No .teamwork/state.md found in the current project — reconciliation stops. Git alone will not reconstruct state.\nNext step: create .teamwork/state.md with a structured metadata fence (see docs/feature-suite-design.md), then run /tw resume.`
   }
   if (s.corrupt) {
     return `BLOCKED: metadata corrupt — ${s.issues.join("; ")}\nCannot reconcile against corrupt metadata. Narrative preserved above.\n\n${s.narrative}`
@@ -121,82 +179,151 @@ export async function cmdResume(cwd) {
   const status = await git.gitStatus(cwd)
   const diffStat = await git.gitDiff(cwd)
   const log = await git.gitLog(cwd, 10)
+  const actualUncommitted = status.ok ? status.files.length > 0 : null
   const lines = [`## /tw resume — ${s.file}`, ""]
-  lines.push(`HEAD: ${head ?? "(unavailable)"}`)
-  lines.push(`Working tree (excluding .teamwork/): ${status.ok ? (status.files.length ? status.files.join(", ") : "clean") : "(git unavailable)"}`)
+  lines.push(`HEAD: ${head ?? "(git unavailable — not a git repository)"}`)
+  lines.push(`Working tree (excluding .teamwork/): ${status.ok ? (status.files.length ? status.files.join(", ") : "clean") : "(git unavailable — actual tree NOT verified)"}`)
   if (diffStat) lines.push(`Diff stat:\n${diffStat}`)
 
   const meta = s.metadata
-  if (meta) {
-    const drift = []
-    const expectedUncommitted = meta.uncommittedExpectation ?? null
-    // Any stale/invalidated gate flagged.
-    const staleGates = (meta.gates ?? []).filter((g) => g.invalidated)
-    const headMismatch = (meta.gates ?? []).filter((g) => g.baselineRevision && head && g.baselineRevision !== head && g.baselineRevision !== meta.baseline?.revision)
-    if (staleGates.length) drift.push(`stale/invalidated approvals: ${staleGates.map((g) => `${g.id ?? "?"} (${g.invalidated?.reason ?? "?"})`).join(", ")}`)
-    if (headMismatch.length) drift.push(`baseline revision drift: ${headMismatch.map((g) => g.id ?? "?").join(", ")} (gate baseline != HEAD)`)
-    const flagged = drift.length
-    lines.push("", flagged ? `FLAGGED: ${drift.length} drift item(s) — do not present stale approvals as valid:` : "No drift detected.")
-    if (flagged) for (const d of drift) lines.push(`  - ${d}`)
-    lines.push(`Reported-vs-actual: ${status.files.length ? `uncommitted files present: ${status.files.join(", ")}` : "tree clean (matches reported state)"}`)
-
-    lines.push("", "Next worker brief (from metadata — no invented approvals):")
-    const pending = (meta.requirements ?? []).filter((r) => r.status !== "done").map((r) => r.id)
-    if (pending.length) lines.push(`  Pending: ${pending.join(", ")}`)
-    else lines.push("  All requirements marked done.")
-    lines.push(`  Assignments: none recorded in structured metadata — narrative preserved. No assignment invented.`)
-    lines.push("", "Most recent commits:")
-    for (const c of log) lines.push(`  ${c.hash.slice(0, 12)} ${c.subject}`)
-  } else {
+  if (!meta) {
     lines.push("", `LEGACY: no structured metadata — reconciliation is narrative-only.`, "", s.narrative)
+    return lines.join("\n")
   }
+
+  const drift = []
+  // Reported completion claims vs actual Git state. Drops the dead uncommittedExpectation path.
+  const evidenceByReq = new Map((meta.evidence ?? []).map((e) => [e.requirement, e]))
+  for (const req of meta.requirements ?? []) {
+    if (req.status === "done") {
+      if (actualUncommitted === true) {
+        drift.push(`requirement ${req.id} reported done but working tree has uncommitted work: ${status.files.join(", ")}`)
+        const affected = (meta.gates ?? []).filter((g) => !g.invalidated)
+        lines.push(`affected approvals: ${affected.length ? affected.map((g) => `${g.id ?? "?"} (${g.stage} / ${g.scope})`).join(", ") : "(none non-invalidated)"}`)
+      }
+      const ev = evidenceByReq.get(req.id)
+      if (ev) {
+        const v = await verifyEvidence(cwd, ev)
+        if (v.status !== "pass") drift.push(`${req.id} evidence unverified: ${v.issues.join("; ")}`)
+        else if (ev.uncommitted !== actualUncommitted && actualUncommitted !== null) drift.push(`${req.id} evidence claims uncommitted=${ev.uncommitted} but tree is ${actualUncommitted ? "dirty" : "clean"}`)
+      }
+    }
+  }
+  // Evidence claims regardless of requirement status.
+  for (const ev of meta.evidence ?? []) {
+    const v = await verifyEvidence(cwd, ev)
+    if (v.status !== "pass") drift.push(`evidence for ${ev.requirement} not verified: ${v.issues.join("; ")}`)
+    if (actualUncommitted !== null && ev.uncommitted !== actualUncommitted) drift.push(`evidence for ${ev.requirement} claims uncommitted=${ev.uncommitted} but tree is ${actualUncommitted ? "dirty" : "clean"}`)
+  }
+  // Stale approvals: any non-invalidated gate approved against a baseline that is not HEAD.
+  const stale = (meta.gates ?? []).filter((g) => !g.invalidated && g.baselineRevision && head && g.baselineRevision !== head)
+  if (stale.length) drift.push(`stale approvals (baseline != HEAD): ${stale.map((g) => `${g.id ?? "?"} (approved ${g.baselineRevision.slice(0, 8)})`).join(", ")}`)
+  const invalidated = (meta.gates ?? []).filter((g) => g.invalidated)
+  if (invalidated.length) drift.push(`invalidated approvals: ${invalidated.map((g) => `${g.id ?? "?"} (${g.invalidated?.reason ?? "?"})`).join(", ")}`)
+
+  lines.push("", drift.length ? `FLAGGED: ${drift.length} drift item(s) — do not present stale approvals as valid:` : "No drift detected.")
+  for (const d of drift) lines.push(`  - ${d}`)
+
+  // Next worker brief: next stage/scope, candidate owned files, required evidence.
+  const nextHandoff = narrativeSection(s.narrative, "Next handoff")
+  const pending = (meta.requirements ?? []).filter((r) => r.status !== "done")
+  const firstPending = pending[0]
+  const nextGate = (meta.gates ?? []).filter((g) => !g.invalidated).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0]
+  lines.push("", "Next worker brief (from metadata/narrative — no invented approvals):")
+  if (nextHandoff) lines.push(`  Next handoff (narrative): ${nextHandoff.split("\n")[0]}`)
+  else lines.push("  Next stage/scope: (not recorded in narrative or metadata)")
+  if (firstPending) lines.push(`  Pending requirement: ${firstPending.id} (${firstPending.status ?? "unknown"}) — scope: ${firstPending.acceptance?.join(", ") ?? "(not recorded)"}`)
+  else if (nextGate) lines.push(`  Next gate: ${nextGate.id ?? "?"} (${nextGate.stage} / ${nextGate.scope}) — all requirements marked done`)
+  else lines.push("  Next stage/scope: nothing pending — no assignment recorded")
+  const owned = (meta.repos ?? []).flatMap((r) => (r.owns ?? []).map((f) => `${r.path}: ${f}`))
+  lines.push(`  Candidate owned files: ${owned.length ? owned.join("; ") : "(none declared in metadata)"}`)
+  lines.push(`  Required evidence: ${HAND_OFF_REQUIRED.join(", ")} — none recorded in metadata; must be produced by the next worker, not inferred here`)
+  const currentStage = narrativeSection(s.narrative, "Current stage")?.split("\n")[0]
+  if (currentStage) lines.push(`  Current stage (narrative): ${currentStage}`)
+
+  lines.push("", "Most recent commits:")
+  if (!log.length) lines.push("  (git unavailable or no commits)")
+  for (const c of log) lines.push(`  ${c.hash.slice(0, 12)} ${c.subject}`)
   return lines.join("\n")
 }
 
 export async function cmdTrace(cwd, reqId) {
   if (!reqId) return `Error: missing REQ-ID argument. Usage: /tw trace <REQ-ID>`
   if (!/^REQ-\d{3}$/.test(reqId)) return `Error: unknown REQ-ID format: ${reqId}. Usage: /tw trace <REQ-ID>`
-  const s = await loadStateSafe(cwd)
+  const s = await state.loadState(cwd)
   if (!s.found) return `Error: no .teamwork/state.md found — trace cannot run.`
 
   const reqDoc = await parseRequirementsDoc(cwd)
-  const lines = [`## /tw trace — ${reqId}`, ""]
-  if (s.corrupt) lines.push(`BLOCKED: metadata corrupt — ${s.issues.join("; ")}`, "")
-
-  const declared = (s.metadata?.requirements ?? []).find((r) => r.id === reqId)
   const docAcs = reqDoc.requirements[reqId] ?? []
+  const declared = (s.metadata?.requirements ?? []).find((r) => r.id === reqId)
+
+  // Well-formed but unknown ID: not in the requirements doc and not in metadata.
+  if (!declared && docAcs.length === 0 && Object.keys(reqDoc.requirements).length > 0 && !reqDoc.requirements[reqId]) {
+    return `Error: unknown REQ-ID: ${reqId} — not declared in structured metadata and not present in the requirements document (${reqDoc.source}). Usage: /tw trace <REQ-ID>`
+  }
+
+  const gaps = []
+  const lines = [`## /tw trace — ${reqId}`, ""]
+  if (s.corrupt) {
+    gaps.push("metadata corrupt")
+    lines.push(`BLOCKED: metadata corrupt — ${s.issues.join("; ")}`, "")
+  }
+
+  // Requirement + acceptance coverage.
+  if (!declared) {
+    gaps.push("requirement not declared in structured metadata")
+    lines.push(`requirement not declared: ${reqId} is not in structured metadata`)
+  } else {
+    lines.push(`Requirement declared: ${reqId} (status: ${declared.status ?? "unknown"}), acceptance: ${declared.acceptance?.join(", ") ?? "(none)"}`)
+    const missingAc = docAcs.filter((ac) => !(declared.acceptance ?? []).includes(ac))
+    if (missingAc.length) {
+      gaps.push(`acceptance coverage gap: ${missingAc.join(", ")} (in requirements document, not recorded in metadata)`)
+      lines.push(`acceptance coverage gap: ${missingAc.join(", ")} (in requirements document, not recorded in metadata)`)
+    }
+  }
+  lines.push(`Requirements document: ${reqDoc.found ? `found (${docAcs.length ? docAcs.join(", ") : "no acceptance criteria parsed"}) — source: ${reqDoc.source} (${reqDoc.path})` : "missing (project and packaged fallback)"}`)
+  if (!reqDoc.found) gaps.push("requirements document missing")
+
+  // Tests.
   const testResult = await findTests(cwd, reqId)
+  if (!testResult.files.length) {
+    gaps.push(`test missing: no tests cite ${reqId}`)
+    lines.push(`test missing: no tests cite ${reqId}`)
+  } else lines.push(`Tests: ${testResult.files.join(", ")}`)
+
+  // Evidence — live verification; verdict derives from these same live results.
   const ev = (s.metadata?.evidence ?? []).filter((e) => e.requirement === reqId)
-  const gates = (s.metadata?.gates ?? []).filter((g) => (g.scope ?? "").includes(reqId) || (g.stage ?? "").toLowerCase().includes("development"))
-
-  if (!declared) lines.push(`requirement not declared: ${reqId} is not in structured metadata`)
-  else lines.push(`Requirement declared: ${reqId} (status: ${declared.status ?? "unknown"}), acceptance: ${declared.acceptance?.join(", ") ?? "(none)"}`)
-  lines.push(`Requirements document: ${reqDoc.found ? (docAcs.length ? `found (${docAcs.join(", ")})` : "found (no acceptance criteria parsed)") : "missing"}`)
-
-  if (!testResult.files.length) lines.push(`test missing: no tests cite ${reqId}`)
-  else lines.push(`Tests: ${testResult.files.join(", ")}`)
-
-  if (!ev.length) lines.push(`evidence missing: no evidence record for ${reqId}`)
-  else {
+  const evidenceVerdicts = []
+  if (!ev.length) {
+    gaps.push(`evidence missing: no evidence record for ${reqId}`)
+    lines.push(`evidence missing: no evidence record for ${reqId}`)
+  } else {
     for (const e of ev) {
       const v = await verifyEvidence(cwd, e)
+      evidenceVerdicts.push(v)
       lines.push(`Evidence: ${formatGate(v)} (${e.command}, exit ${e.exitCode}, ${e.timeApprox})`)
-      if (v.status !== "pass") lines.push(`unverified evidence: ${v.issues.join("; ")}`)
+      if (v.status !== "pass") {
+        gaps.push(`evidence ${e.command} not verified: ${v.issues.join("; ")}`)
+        lines.push(`unverified evidence: ${v.issues.join("; ")}`)
+      }
     }
   }
 
-  if (gates.length === 0 && !(s.metadata?.gates ?? []).length) lines.push(`gate not recorded: no gate record for ${reqId}`)
-  else if (!gates.length) lines.push(`gate not recorded: no gate record references ${reqId}`)
-  else for (const g of gates) lines.push(`Gate: ${g.id ?? "?"} (${g.stage} / ${g.scope}) — ${g.invalidated ? `INVALIDATED (${g.invalidated.reason ?? "?"})` : "approved " + g.approval + " " + g.date}`)
+  // Gate attribution: explicit REQ-ID reference in gate scope only.
+  const gates = (s.metadata?.gates ?? []).filter((g) => String(g.scope ?? "").includes(reqId))
+  if (!gates.length) {
+    gaps.push(`gate not recorded: no gate record references ${reqId}`)
+    lines.push(`gate not recorded: no gate record references ${reqId}`)
+  }
+  for (const g of gates) lines.push(`Gate: ${g.id ?? "?"} (${g.stage} / ${g.scope}) — ${g.invalidated ? `INVALIDATED (${g.invalidated.reason ?? "?"})` : "approved " + g.approval + " " + g.date}`)
 
-  const anyGap = !declared || !testResult.files.length || !ev.length || ev.some((e) => true) && !ev.every((e) => validateHandoff(e).status === "pass")
-  lines.push("", anyGap ? `Trace: INCOMPLETE — gaps above; not a pass` : `Trace: coverage complete (command-layer)`)
+  lines.push("", gaps.length ? `Trace: INCOMPLETE — ${gaps.length} gap(s); not a pass` : `Trace: coverage complete (command-layer)`)
   return lines.join("\n")
 }
 
 export async function cmdHistory(cwd) {
-  const s = await loadStateSafe(cwd)
-  if (!s.found) return `No .teamwork/state.md found in the current project.\nNext step: run /tw status after the coordinator creates state.`
+  const s = await state.loadState(cwd)
+  if (!s.found) return `No .teamwork/state.md found in the current project.\nNext step: run /tw history after the coordinator creates state.`
   if (s.corrupt) return `BLOCKED: metadata corrupt — ${s.issues.join("; ")}\n\n${s.narrative}`
   if (s.legacy || !s.metadata) {
     return `LEGACY: no structured metadata — history unavailable from machine-readable records.\n\n${s.narrative}`

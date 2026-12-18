@@ -3,22 +3,25 @@ import * as git from "./git.mjs"
 
 export const VALID_RESULTS = ["pass", "fail", "skipped"]
 
-export function validateHandoff(evidence, { head = null, actualUncommitted = null, commitExists = null } = {}) {
+export function validateHandoff(evidence, { head = null, actualUncommitted = null, commitCheck = null } = {}) {
   // Pure check against caller-supplied actuals; no I/O.
   const issues_blocked = []
   const issues_flagged = []
   const ev = evidence ?? {}
 
-  if (!ev || typeof ev !== "object") return { status: "blocked", issues: ["handoff missing evidence object"] }
+  if (!ev || typeof ev !== "object") return { status: "blocked", issues: ["handoff missing evidence object"], override: null }
   if (typeof ev.command !== "string" || !ev.command.trim()) issues_blocked.push("missing command")
   if (typeof ev.exitCode !== "number" || !Number.isInteger(ev.exitCode)) issues_blocked.push("missing integer exitCode")
   if (!VALID_RESULTS.includes(ev.result)) issues_blocked.push("invalid result (expected pass|fail|skipped)")
   if (typeof ev.timeApprox !== "string" || !ev.timeApprox.trim()) issues_blocked.push("missing timeApprox")
   if (typeof ev.uncommitted !== "boolean") issues_blocked.push("missing boolean uncommitted")
 
-  if (Array.isArray(ev.commits) && commitExists) {
+  if (Array.isArray(ev.commits) && typeof commitCheck === "function") {
     for (const hash of ev.commits) {
-      if (commitExists(hash) === false) issues_blocked.push(`unknown commit hash: ${hash}`)
+      const verdict = commitCheck(hash)
+      if (verdict === "not-a-commit") issues_blocked.push(`commit hash is not a commit object: ${hash}`)
+      else if (verdict === "unknown") issues_blocked.push(`unknown commit hash: ${hash}`)
+      else if (verdict === "unavailable") issues_flagged.push(`commit verification unavailable: ${hash}`)
     }
   }
 
@@ -53,20 +56,33 @@ export async function verifyEvidence(cwd, evidence) {
   const status = await git.gitStatus(cwd)
   const actualUncommitted = status.ok ? status.files.length > 0 : null
   const commits = Array.isArray(evidence?.commits) ? evidence.commits : []
-  const existence = new Map(await Promise.all(commits.map(async (h) => [h, await git.gitCommitExists(cwd, h)])))
-  const commitExists = (h) => existence.get(h)
-  const result = validateHandoff(evidence, { head, actualUncommitted, commitExists })
+  const unavailable = []
+  if (!status.ok) unavailable.push("git status unavailable — actual uncommitted work not verified")
+  if (!head) unavailable.push("git HEAD unavailable — not a git repository")
+  const existence = new Map()
+  for (const hash of commits) {
+    const type = await git.gitObjectType(cwd, hash)
+    if (type === "commit") existence.set(hash, "ok")
+    else if (type !== null) existence.set(hash, "not-a-commit")
+    else if (!head) existence.set(hash, "unavailable")
+    else existence.set(hash, "unknown")
+  }
+  const commitCheck = (h) => existence.get(h) ?? "unknown"
+  const result = validateHandoff(evidence, { head, actualUncommitted, commitCheck })
   result.head = head
   result.actualUncommitted = actualUncommitted
+  result.unavailable = unavailable
+  // An override never flips a blocked gate to pass (REQ-004).
+  if (unavailable.length && result.status === "pass") result.status = "flagged"
+  if (unavailable.length) result.issues = [...result.issues, ...unavailable]
   return result
 }
 
 export function formatGate(result) {
+  const note = result.override ? ` (override recorded: ${result.override.who} / ${result.override.when} / ${result.override.why})` : ""
   if (result.status === "pass") {
-    const note = result.override ? ` (override recorded: ${result.override.who} / ${result.override.when} / ${result.override.why})` : ""
     return `gate: PASS — evidence verified${note}`
   }
   const label = result.status === "blocked" ? "BLOCKED" : "FLAGGED"
-  const note = result.override ? ` (override recorded: ${result.override.who} / ${result.override.when} / ${result.override.why})` : ""
   return `gate: ${label} — ${result.issues.join("; ")}${note}`
 }

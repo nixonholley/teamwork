@@ -54,3 +54,34 @@ test("REQ-005 AC-005-5: rows report role and wave position per repo", () => {
   assert.equal(app.role, "primary")
   assert.equal(app.wave, 1)
 })
+
+// REQ-005 D6/D7: normalized glob overlap, duplicate paths, self-cycles
+test("REQ-005 D6/D7: src/** overlaps src/commands.mjs", () => {
+  const r = plan([
+    { path: "a", role: "primary", owns: ["src/**"] },
+    { path: "b", role: "dependency", owns: ["src/commands.mjs"] },
+  ])
+  assert.ok(r.sharedFiles.length >= 1)
+  assert.deepEqual(r.sharedFiles[0].repos.sort(), ["a", "b"])
+})
+
+test("REQ-005 D6/D7: duplicate repo path dedupes with warning", () => {
+  const r = plan([
+    { path: "a", role: "primary", owns: ["a/**"] },
+    { path: "a", role: "duplicate", owns: ["b/**"] },
+  ])
+  assert.equal(r.duplicatePaths.length, 1)
+  assert.equal(r.rows.length, 1)
+  assert.ok(r.warnings.some((w) => w.includes("duplicate repo path")))
+})
+
+test("REQ-005 D6/D7: self-cycle reports warning and self-cycle repo lands in Wave 1 with no empty layers", () => {
+  const r = plan([
+    { path: "solo", role: "primary", dependsOn: ["solo"], owns: ["solo/**"] },
+  ])
+  assert.equal(r.cycles.length, 1)
+  assert.deepEqual(r.cycles[0], ["solo", "solo"])
+  assert.equal(r.waves.length, 1)
+  assert.deepEqual(r.waves[0], ["solo"])
+  assert.equal(r.rows[0].wave, 0)
+})

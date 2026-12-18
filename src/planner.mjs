@@ -1,18 +1,55 @@
 // Pure dependency graph planner for multi-repo projects (REQ-005). No /tw plan subcommand.
-// plan(repos) -> { waves, cycles, sharedFiles, rows }
+// plan(repos) -> { waves, cycles, sharedFiles, rows, duplicatePaths, warnings }
 // Each repo: { path, role, purpose, dependsOn: [paths], owns: [files] }
 
+// Normalize a pattern to its directory prefix (everything before the first glob segment).
+function prefixOf(pattern) {
+  const segs = pattern.replace(/\/+$/, "").split("/")
+  const out = []
+  for (const seg of segs) {
+    if (seg.includes("*")) break
+    out.push(seg)
+  }
+  return out.join("/")
+}
+
+// True when two owner patterns can match the same file (exact match, or exact path
+// under a globbed prefix, or glob prefixes nesting across each other).
+export function patternsOverlap(a, b) {
+  const na = a.replace(/\/+$/, "")
+  const nb = b.replace(/\/+$/, "")
+  if (na === nb) return true
+  const pa = prefixOf(na)
+  const pb = prefixOf(nb)
+  const aGlobbed = na !== pa
+  const bGlobbed = nb !== pb
+  if (!aGlobbed && !bGlobbed) return false // exact-vs-exact handled by na === nb
+  if (!aGlobbed && nb === pb) return na === pb || na.startsWith(pb + "/") // exact vs glob prefix
+  if (!bGlobbed && na === pa) return nb === pa || nb.startsWith(pa + "/")
+  // both globbed (or one globbed): overlap when prefixes nest or equal
+  return pa === pb || pa.startsWith(pb + "/") || pb.startsWith(pa + "/")
+}
+
 export function plan(repos) {
-  const list = (Array.isArray(repos) ? repos : []).map((r) => ({
-    path: r.path,
-    role: r.role,
-    purpose: r.purpose ?? "",
-    dependsOn: Array.isArray(r.dependsOn) ? r.dependsOn : [],
-    owns: Array.isArray(r.owns) ? r.owns : [],
-  }))
+  const input = Array.isArray(repos) ? repos : []
+
+  // Deduplicate repo paths; keep the first declaration, warn on the rest.
+  const seen = new Map()
+  const duplicatePaths = []
+  const list = []
+  for (const r of input) {
+    const path = r?.path
+    if (typeof path !== "string" || !path) { list.push({ ...r, path: path ?? "(invalid)" }) ; continue }
+    if (seen.has(path)) {
+      duplicatePaths.push(path)
+      continue
+    }
+    seen.set(path, r)
+    list.push({ path, role: r.role, purpose: r.purpose ?? "", dependsOn: Array.isArray(r.dependsOn) ? r.dependsOn : [], owns: Array.isArray(r.owns) ? r.owns : [] })
+  }
   const byPath = new Map(list.map((r) => [r.path, r]))
 
-  // Cycles: iterative DFS colors.
+  // Cycles (including self-cycles): iterative DFS colors.
   const WHITE = 0, GRAY = 1, BLACK = 2
   const color = new Map(list.map((r) => [r.path, WHITE]))
   const cycles = []
@@ -35,7 +72,8 @@ export function plan(repos) {
   }
   for (const r of list) if (color.get(r.path) === WHITE) visit(r.path)
 
-  // Waves: dependency-ordered layers (longest-path). Unknown/missing deps treated as 0-depth.
+  // Waves: longest-path over real dependencies. Self-edges are pruned so a
+  // self-cycle does not fabricate a depth; the cycle is still reported above.
   const depth = new Map()
   const computing = new Set()
   const compute = (p) => {
@@ -46,6 +84,7 @@ export function plan(repos) {
     computing.add(p)
     let d = 0
     for (const dep of r.dependsOn) {
+      if (dep === p) continue // self-edge — no positional effect
       if (byPath.has(dep)) d = Math.max(d, compute(dep) + 1)
     }
     computing.delete(p)
@@ -53,33 +92,48 @@ export function plan(repos) {
     return d
   }
   for (const r of list) compute(r.path)
+
+  // Compact layers: no empty waves, regardless of cycles.
   const waveMap = new Map()
   for (const r of list) {
     const d = depth.get(r.path)
     if (!waveMap.has(d)) waveMap.set(d, [])
     waveMap.get(d).push(r.path)
   }
-  const waves = []
-  for (const d of [...waveMap.keys()].sort((a, b) => a - b)) waves[d] = waveMap.get(d)
-  for (let i = 0; i < waves.length; i++) if (!waves[i]) waves[i] = []
+  const sorted = [...waveMap.keys()].sort((a, b) => a - b)
+  const waves = sorted.map((d) => waveMap.get(d))
+  const waveIndex = new Map()
+  sorted.forEach((d, i) => waveMap.get(d).forEach((p) => waveIndex.set(p, i)))
 
-  // Shared-file ownership.
-  const ownsMap = new Map()
-  for (const r of list) for (const f of r.owns) {
-    if (!ownsMap.has(f)) ownsMap.set(f, [])
-    ownsMap.get(f).push(r.path)
+  // Shared-file ownership with glob-aware overlap.
+  const files = [] // { file, repo }
+  for (const r of list) for (const f of r.owns) files.push({ file: f, repo: r.path })
+  const sharedFiles = []
+  for (let i = 0; i < files.length; i++) {
+    for (let j = i + 1; j < files.length; j++) {
+      if (files[i].repo === files[j].repo) continue // same repo declaring twice — not shared across repos
+      if (patternsOverlap(files[i].file, files[j].file)) {
+        const key = [files[i].file, files[j].file].sort().join("|")
+        if (!sharedFiles.find((s) => s.key === key)) {
+          const repos = new Set([files[i].repo, files[j].repo])
+          sharedFiles.push({ key, file: files[i].file, files: [files[i].file, files[j].file].sort(), repos: [...repos].sort() })
+        }
+      }
+    }
   }
-  const sharedFiles = [...ownsMap.entries()].filter(([, paths]) => paths.length > 1).map(([file, paths]) => ({ file, repos: paths }))
 
-  const rows = list.map((r) => ({ path: r.path, role: r.role, wave: depth.get(r.path), position: (waves[depth.get(r.path)] ?? []).indexOf(r.path) + 1 }))
-  return { waves, cycles, sharedFiles, rows }
+  const rows = list.map((r) => ({ path: r.path, role: r.role, wave: waveIndex.get(r.path) ?? 0, position: (waves[waveIndex.get(r.path) ?? 0].indexOf(r.path)) + 1 }))
+  const warnings = []
+  for (const p of duplicatePaths) warnings.push(`duplicate repo path ignored (kept first declaration): ${p}`)
+  return { waves, cycles, sharedFiles, rows, duplicatePaths, warnings }
 }
 
 export function formatPlan(result) {
   const lines = []
   result.waves.forEach((wave, i) => lines.push(`Wave ${i + 1}: ${wave.join(", ")}`))
   for (const c of result.cycles) lines.push(`cycle warning: ${c.join(" -> ")}`)
-  for (const s of result.sharedFiles) lines.push(`shared-file warning: ${s.file} declared by ${s.repos.join(", ")}`)
+  for (const s of result.sharedFiles) lines.push(`shared-file warning: ${s.files.join(" / ")} declared by ${s.repos.join(", ")}`)
+  for (const w of result.warnings ?? []) lines.push(w)
   for (const row of result.rows) lines.push(`  ${row.path} — role: ${row.role}, wave ${row.wave + 1} (position ${row.position})`)
   return lines.join("\n")
 }

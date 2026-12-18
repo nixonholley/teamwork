@@ -43,8 +43,33 @@ test("REQ-001 AC-001-1/AC-001-4: status dashboard names repos and never claims g
     const out = await runTw(dir, ["status"])
     assert.match(out, /repo-a/)
     assert.match(out, /REQ-001/)
-    assert.match(out, /gate: BLOCKED/) // unknown commit hash — never presented as passed
-    assert.doesNotMatch(out, /gate: PASS/)
+    assert.doesNotMatch(out, /gate: PASS/) // never presented as passed with bogus commit
+    assert.match(out, /first pending requirement/)
+    assert.doesNotMatch(out, /Development gate — scope: REQ-001/)
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+// D1/D2 regression: requirement marked done with dirty tree names drift + affected approvals
+test("REQ-002 D1/D2: resume names drift and affected approval for done requirement with dirty tree", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "tw-cmd-"))
+  try {
+    const { execFileSync } = await import("node:child_process")
+    const { readFile, writeFile: wf } = await import("node:fs/promises")
+    execFileSync("git", ["init", "-q"], { cwd: dir })
+    execFileSync("git", ["config", "user.email", "t@t.local"], { cwd: dir })
+    execFileSync("git", ["config", "user.name", "t"], { cwd: dir })
+    await wf(path.join(dir, "f.txt"), "one")
+    execFileSync("git", ["add", "f.txt"], { cwd: dir })
+    execFileSync("git", ["commit", "-q", "-m", "one"], { cwd: dir })
+    await wf(path.join(dir, "f.txt"), "two") // dirty tree
+    const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: dir }).toString().trim()
+    await mkdir(path.join(dir, ".teamwork"), { recursive: true })
+    await writeFile(path.join(dir, ".teamwork", "state.md"),
+      `# Teamwork state\n\n## Current stage\nDevelopment (dirty tree)\n\n## Structured metadata\n\n\`\`\`json\n${JSON.stringify({ version: 1, objective: "t", baseline: { revision: head, date: "2026-12-18" }, repos: [{ path: "repo-a", role: "primary", purpose: "main", dependsOn: [], owns: ["src/**"] }], requirements: [{ id: "REQ-001", acceptance: ["AC-001-1"], status: "done" }], gates: [{ id: "g1", stage: "Development", scope: "REQ-001", baselineRevision: head, approval: "user", date: "2026-12-18", invalidated: null }], evidence: [{ requirement: "REQ-001", command: "npm test", exitCode: 0, result: "pass", timeApprox: "10s", uncommitted: false, commits: [] }] }, null, 2)}\n\`\`\`\n`)
+    const out = await runTw(dir, ["resume"])
+    assert.match(out, /requirement REQ-001 reported done but working tree has uncommitted work/)
+    assert.match(out, /affected approvals: g1/)
+    assert.match(out, /evidence for REQ-001 not verified|evidence for REQ-001 claims/)
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
 
@@ -95,9 +120,25 @@ test("REQ-003 AC-003-1/2/3: trace reports missing evidence and tests without pas
     assert.match(out, /evidence missing/)
     assert.match(out, /INCOMPLETE/)
     const unknown = await runTw(dir, ["trace", "REQ-999"])
-    assert.match(unknown, /requirement not declared/)
+    assert.match(unknown, /unknown REQ-ID/)
+    assert.match(unknown, /Usage/)
     const badFmt = await runTw(dir, ["trace", "nope"])
     assert.match(badFmt, /unknown REQ-ID format/)
+    // S-gate attribution regression: a gate without an explicit REQ-ID reference is not attributed
+    const dir2 = await fixture({
+      meta: {
+        version: 1, objective: "t", baseline: { revision: "r", date: "2026-12-18" },
+        repos: [], requirements: [{ id: "REQ-002", acceptance: ["AC-002-1"], status: "done" }],
+        gates: [{ id: "g1", stage: "Development", scope: "all features", baselineRevision: "r", approval: "user", date: "2026-12-18", invalidated: null }],
+        evidence: [{ requirement: "REQ-002", command: "npm test", exitCode: 0, result: "pass", timeApprox: "10s", uncommitted: false, commits: [] }],
+      },
+      reqsDoc: REQS_DOC,
+    })
+    try {
+      const out2 = await runTw(dir2, ["trace", "REQ-002"])
+      assert.match(out2, /gate not recorded: no gate record references REQ-002/)
+      assert.match(out2, /Trace: INCOMPLETE/)
+    } finally { await rm(dir2, { recursive: true, force: true }) }
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
 
@@ -108,5 +149,32 @@ test("REQ-001: unknown subcommand errors with usage", async () => {
     const out = await runTw(dir, ["frobnicate"])
     assert.match(out, /unknown subcommand/)
     assert.match(out, /Usage: \/tw/)
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+// D8/D9/D11: dashboard aggregates evidence gaps and blockers clearly; recomputed validation never trusts recorded status
+test("REQ-001 D8/D9/D11: status aggregates evidence gaps/blockers and shows current stage + ownership", async () => {
+  const dir = await fixture({
+    narrative: "# Teamwork state\n\n## Current stage\nDevelopment — in progress\n\n## Next handoff\nSoftware Developer: correct the feature-suite bugs\n",
+    meta: {
+      version: 1, objective: "t", baseline: { revision: "r", date: "2026-12-18" },
+      repos: [{ path: "repo-a", role: "primary", purpose: "main", dependsOn: [], owns: ["src/**", "tests/**"] }],
+      requirements: [{ id: "REQ-001", acceptance: ["AC-001-1"], status: "in-progress" }],
+      gates: [{ id: "g1", stage: "Development", scope: "REQ-001", baselineRevision: "r", approval: "user", date: "2026-12-18", invalidated: null }],
+      evidence: [{ requirement: "REQ-001", command: "npm test", exitCode: 0, result: "pass", timeApprox: "10s", uncommitted: false, commits: ["deadbeef"], validation: { status: "pass", issues: [] } }],
+    },
+  })
+  try {
+    const out = await runTw(dir, ["status"])
+    assert.match(out, /Current stage: Development — in progress/)
+    assert.match(out, /repo-a — role: primary/)
+    assert.match(out, /owns: src\/\*\*, tests\/\*\*/)
+    // Recorded validation says pass, but bogus commit + missing git must never pass
+    assert.match(out, /Gaps and blockers/)
+    assert.match(out, /gate: FLAGGED|gate: BLOCKED/)
+    assert.doesNotMatch(out, /gate: PASS/)
+    assert.match(out, /Next approval required:/)
+    assert.match(out, /REQ-001/)
+    assert.match(out, /First pending|first pending/)
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
