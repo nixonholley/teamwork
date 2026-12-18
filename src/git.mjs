@@ -50,6 +50,7 @@ export async function gitLog(cwd, limit = 20) {
 }
 
 export async function gitDiff(cwd) {
-  const { ok, stdout } = await git(cwd, ["diff", "--stat"])
+  // Mirror gitStatus: exclude .teamwork/ paths, including a tracked .teamwork/state.md.
+  const { ok, stdout } = await git(cwd, ["diff", "--stat", "--", ".", ":(exclude).teamwork"])
   return ok ? stdout.trim() : ""
 }

@@ -115,15 +115,19 @@ export async function cmdStatus(cwd) {
 
     // Evidence: aggregate gaps and blockers. Overrides never flip a blocked gate to pass.
     const { evidenceResults, gaps, blockers } = await evidenceBlockers(cwd, meta)
+    const eviReqs = new Set(evidenceResults.map((r) => r.requirement))
+    const noEvidence = reqs.filter((r) => !eviReqs.has(r.id))
     lines.push("", "Evidence:")
     if (!evidenceResults.length) lines.push("  none recorded")
     for (const er of evidenceResults) {
       // Reported validation status/issues are recomputed at report time — recorded values are not trusted.
       lines.push(`  - ${er.requirement}: ${formatGate(er.verdict)}`)
     }
+    for (const r of noEvidence) lines.push(`  - ${r.id}: no evidence record — gap`)
     const gatesInv = (meta.gates ?? []).filter((g) => g.invalidated)
     const indexedBlockers = blockers.map((b) => `blocked — ${b}`)
     const indexedGaps = gaps.map((g) => `flagged — ${g}`)
+    for (const r of noEvidence) indexedGaps.push(`no evidence record — ${r.id}`)
     if (gatesInv.length) for (const g of gatesInv) indexedGaps.push(`invalidated gate — ${g.id ?? "?"}: ${g.invalidated?.reason ?? "?"}`)
     if (s.issues.length) for (const i of s.issues) indexedGaps.push(`metadata issue — ${i}`)
     const allGaps = [...indexedBlockers, ...indexedGaps]
@@ -156,9 +160,9 @@ export async function cmdStatus(cwd) {
       const gate = (meta.gates ?? []).filter((g) => !g.invalidated).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0]
       if (gate) lines.push(`  Related gate: ${gate.id ?? "?"} (${gate.stage} / ${gate.scope}) — not presented as approved by this report`)
     } else {
-      const live = (meta.gates ?? []).filter((g) => !g.invalidated).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0]
-      if (live) lines.push(`  ${live.stage} gate — scope: ${live.scope} (baseline ${live.baselineRevision})`)
-      else lines.push("  All requirements marked done.")
+      // All requirements marked done: no old approved gate is presented as the next approval.
+      lines.push("  All requirements marked done — completion recorded; no next approval required.")
+      lines.push("  (no pending next gate exists in recorded metadata; history above shows prior approvals)")
     }
     if (nextHandoff) lines.push(`Next handoff (narrative): ${nextHandoff.split("\n")[0]}`)
   }
@@ -224,22 +228,30 @@ export async function cmdResume(cwd) {
   lines.push("", drift.length ? `FLAGGED: ${drift.length} drift item(s) — do not present stale approvals as valid:` : "No drift detected.")
   for (const d of drift) lines.push(`  - ${d}`)
 
-  // Next worker brief: next stage/scope, candidate owned files, required evidence.
+  // Next worker brief: recorded evidence vs what the next worker must produce; no duplication.
   const nextHandoff = narrativeSection(s.narrative, "Next handoff")
   const pending = (meta.requirements ?? []).filter((r) => r.status !== "done")
   const firstPending = pending[0]
   const nextGate = (meta.gates ?? []).filter((g) => !g.invalidated).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0]
+  const recordedEv = meta.evidence ?? []
   lines.push("", "Next worker brief (from metadata/narrative — no invented approvals):")
   if (nextHandoff) lines.push(`  Next handoff (narrative): ${nextHandoff.split("\n")[0]}`)
   else lines.push("  Next stage/scope: (not recorded in narrative or metadata)")
-  if (firstPending) lines.push(`  Pending requirement: ${firstPending.id} (${firstPending.status ?? "unknown"}) — scope: ${firstPending.acceptance?.join(", ") ?? "(not recorded)"}`)
-  else if (nextGate) lines.push(`  Next gate: ${nextGate.id ?? "?"} (${nextGate.stage} / ${nextGate.scope}) — all requirements marked done`)
-  else lines.push("  Next stage/scope: nothing pending — no assignment recorded")
+  if (firstPending) {
+    lines.push(`  Pending requirement: ${firstPending.id} (${firstPending.status ?? "unknown"}) — scope: ${firstPending.acceptance?.join(", ") ?? "(not recorded)"}`)
+  } else {
+    lines.push("  Next stage/scope: all requirements marked done — no explicit pending next gate recorded")
+    if (nextGate) lines.push(`  (most recent recorded gate is historical, not next: ${nextGate.id ?? "?"} (${nextGate.stage} / ${nextGate.scope}))`)
+  }
   const owned = (meta.repos ?? []).flatMap((r) => (r.owns ?? []).map((f) => `${r.path}: ${f}`))
   lines.push(`  Candidate owned files: ${owned.length ? owned.join("; ") : "(none declared in metadata)"}`)
-  lines.push(`  Required evidence: ${HAND_OFF_REQUIRED.join(", ")} — none recorded in metadata; must be produced by the next worker, not inferred here`)
-  const currentStage = narrativeSection(s.narrative, "Current stage")?.split("\n")[0]
-  if (currentStage) lines.push(`  Current stage (narrative): ${currentStage}`)
+  if (recordedEv.length) {
+    lines.push("  Recorded evidence (must not be presented as verified without re-check):")
+    for (const e of recordedEv) lines.push(`    - ${e.requirement}: ${e.command} (exit ${e.exitCode}, ${e.result}, ${e.timeApprox}) — ${Array.isArray(e.commits) && e.commits.length ? "commits: " + e.commits.join(", ") : "no commits recorded"}`)
+    lines.push(`  Next worker must produce new evidence: ${HAND_OFF_REQUIRED.join(", ")}`)
+  } else {
+    lines.push(`  Required evidence: ${HAND_OFF_REQUIRED.join(", ")} — NONE recorded; must be produced by the next worker, not inferred here`)
+  }
 
   lines.push("", "Most recent commits:")
   if (!log.length) lines.push("  (git unavailable or no commits)")
@@ -315,8 +327,18 @@ export async function cmdTrace(cwd, reqId) {
     gaps.push(`gate not recorded: no gate record references ${reqId}`)
     lines.push(`gate not recorded: no gate record references ${reqId}`)
   }
-  for (const g of gates) lines.push(`Gate: ${g.id ?? "?"} (${g.stage} / ${g.scope}) — ${g.invalidated ? `INVALIDATED (${g.invalidated.reason ?? "?"})` : "approved " + g.approval + " " + g.date}`)
+  const invalidGates = gates.filter((g) => g.invalidated || ["blocked", "flagged"].includes(g.validationResult))
+  for (const g of invalidGates) {
+    const reason = g.invalidated ? `invalidated (${g.invalidated.reason ?? "?"})` : `validation ${g.validationResult}`
+    gaps.push(`gate not valid: ${g.id ?? "?"} (${reason})`)
+    lines.push(`Gate: ${g.id ?? "?"} (${g.stage} / ${g.scope}) — INVALID COVERAGE — not counted as an approved gate (${reason})`)
+  }
+  for (const g of gates.filter((g) => !invalidGates.includes(g))) {
+    lines.push(`Gate: ${g.id ?? "?"} (${g.stage} / ${g.scope}) — approved ${g.approval} ${g.date}`)
+  }
 
+  if (gaps.length) lines.push("", "Gaps:")
+  for (const g of gaps) lines.push(`  - ${g}`)
   lines.push("", gaps.length ? `Trace: INCOMPLETE — ${gaps.length} gap(s); not a pass` : `Trace: coverage complete (command-layer)`)
   return lines.join("\n")
 }

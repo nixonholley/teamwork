@@ -1,10 +1,29 @@
 // Pure dependency graph planner for multi-repo projects (REQ-005). No /tw plan subcommand.
 // plan(repos) -> { waves, cycles, sharedFiles, rows, duplicatePaths, warnings }
 // Each repo: { path, role, purpose, dependsOn: [paths], owns: [files] }
+// Invalid entries are skipped with warnings; unknown dependencies are reported.
+
+function isNonEmptyString(value) {
+  return typeof value === "string" && value.trim().length > 0
+}
+
+function cleanList(value, label, warnings) {
+  // Each entry must be a non-empty string; malformed values are dropped with a warning.
+  if (!Array.isArray(value)) {
+    if (value !== undefined && value !== null) warnings.push(`${label} must be an array; ignoring`)
+    return []
+  }
+  const out = []
+  for (const item of value) {
+    if (isNonEmptyString(item)) out.push(item.trim())
+    else warnings.push(`invalid ${label} entry dropped: ${JSON.stringify(item)}`)
+  }
+  return out
+}
 
 // Normalize a pattern to its directory prefix (everything before the first glob segment).
 function prefixOf(pattern) {
-  const segs = pattern.replace(/\/+$/, "").split("/")
+  const segs = String(pattern).replace(/\/+$/, "").split("/")
   const out = []
   for (const seg of segs) {
     if (seg.includes("*")) break
@@ -16,8 +35,8 @@ function prefixOf(pattern) {
 // True when two owner patterns can match the same file (exact match, or exact path
 // under a globbed prefix, or glob prefixes nesting across each other).
 export function patternsOverlap(a, b) {
-  const na = a.replace(/\/+$/, "")
-  const nb = b.replace(/\/+$/, "")
+  const na = String(a).replace(/\/+$/, "")
+  const nb = String(b).replace(/\/+$/, "")
   if (na === nb) return true
   const pa = prefixOf(na)
   const pb = prefixOf(nb)
@@ -32,22 +51,41 @@ export function patternsOverlap(a, b) {
 
 export function plan(repos) {
   const input = Array.isArray(repos) ? repos : []
+  const warnings = []
 
-  // Deduplicate repo paths; keep the first declaration, warn on the rest.
+  // Normalize and validate entries; skip invalid ones with warnings.
   const seen = new Map()
   const duplicatePaths = []
   const list = []
-  for (const r of input) {
-    const path = r?.path
-    if (typeof path !== "string" || !path) { list.push({ ...r, path: path ?? "(invalid)" }) ; continue }
-    if (seen.has(path)) {
-      duplicatePaths.push(path)
+  for (const raw of input) {
+    if (raw === null || typeof raw !== "object") {
+      warnings.push(`invalid repo entry skipped: ${JSON.stringify(raw)}`)
       continue
     }
-    seen.set(path, r)
-    list.push({ path, role: r.role, purpose: r.purpose ?? "", dependsOn: Array.isArray(r.dependsOn) ? r.dependsOn : [], owns: Array.isArray(r.owns) ? r.owns : [] })
+    if (!isNonEmptyString(raw.path)) {
+      warnings.push(`invalid repo entry skipped (missing/empty path): ${JSON.stringify(raw)}`)
+      continue
+    }
+    const path = raw.path.trim()
+    if (seen.has(path)) {
+      duplicatePaths.push(path)
+      warnings.push(`duplicate repo path ignored (kept first declaration): ${path}`)
+      continue
+    }
+    seen.set(path, raw)
+    const dependsOn = cleanList(raw.dependsOn, "dependsOn", warnings)
+    const owns = cleanList(raw.owns, "owns", warnings)
+    list.push({ path, role: isNonEmptyString(raw.role) ? raw.role.trim() : "unknown", purpose: typeof raw.purpose === "string" ? raw.purpose : "", dependsOn, owns })
   }
+
   const byPath = new Map(list.map((r) => [r.path, r]))
+
+  // Unknown dependencies are reported honestly, never guessed.
+  for (const r of list) {
+    for (const dep of r.dependsOn) {
+      if (!byPath.has(dep)) warnings.push(`unknown dependency ${dep} of ${r.path} — not declared in repos`)
+    }
+  }
 
   // Cycles (including self-cycles): iterative DFS colors.
   const WHITE = 0, GRAY = 1, BLACK = 2
@@ -58,7 +96,7 @@ export function plan(repos) {
     color.set(node, GRAY)
     stack.push(node)
     for (const dep of byPath.get(node).dependsOn) {
-      if (!byPath.has(dep)) continue // unknown dependency reported elsewhere
+      if (!byPath.has(dep)) continue // unknown dependency reported above
       const c = color.get(dep)
       if (c === GRAY) {
         const i = stack.indexOf(dep)
@@ -122,9 +160,12 @@ export function plan(repos) {
     }
   }
 
-  const rows = list.map((r) => ({ path: r.path, role: r.role, wave: waveIndex.get(r.path) ?? 0, position: (waves[waveIndex.get(r.path) ?? 0].indexOf(r.path)) + 1 }))
-  const warnings = []
-  for (const p of duplicatePaths) warnings.push(`duplicate repo path ignored (kept first declaration): ${p}`)
+  const rows = list.map((r) => ({
+    path: r.path,
+    role: r.role,
+    wave: waveIndex.get(r.path) ?? 0,
+    position: (waves[waveIndex.get(r.path) ?? 0]?.indexOf(r.path) ?? -1) + 1,
+  }))
   return { waves, cycles, sharedFiles, rows, duplicatePaths, warnings }
 }
 

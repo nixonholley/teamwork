@@ -29,3 +29,24 @@ test("REQ-003 D10: trace resolves packaged requirements doc for installed consum
     assert.match(out, /AC-001-1/)
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
+
+// R5: npm pack dry-run file list smoke check (offline) — the packaged requirements doc is a plugin seed
+test("REQ-007 R5: npm pack dry-run ships the requirements doc and package entrypoints", async () => {
+  const { execFileSync } = await import("node:child_process")
+  const { execFile } = await import("node:child_process")
+  const out = await new Promise((resolve) => {
+    execFile("npm", ["pack", "--dry-run"], { cwd: repoRoot, encoding: "utf8" }, (err, stdout, stderr) => {
+      resolve(`${stdout}\n${stderr}`) // log both streams — npm notice file lists land on stderr
+    })
+  })
+  assert.match(out, /docs\/feature-suite-requirements\.md/)
+  assert.match(out, /src\/commands\.mjs/)
+  assert.match(out, /package\.json/)
+})
+
+// R5: README documents the packaged requirements doc as a plugin seed
+test("REQ-007 R5: README marks the packaged requirements doc as a plugin seed", async () => {
+  const readme = await readFile(path.join(repoRoot, "README.md"), "utf8")
+  assert.match(readme, /plugin seed/)
+  assert.match(readme, /remain the consumer's responsibility/)
+})

@@ -85,3 +85,33 @@ test("REQ-005 D6/D7: self-cycle reports warning and self-cycle repo lands in Wav
   assert.deepEqual(r.waves[0], ["solo"])
   assert.equal(r.rows[0].wave, 0)
 })
+
+// REQ-005 R4: planner never throws on invalid entries; unknown dependencies reported
+test("REQ-005 R4: invalid entries skipped with warnings, valid graph intact", () => {
+  const r = plan([
+    null, 42, "x",
+    { path: "" },
+    { path: 123 },
+    { path: "a", role: "primary", owns: "src/**", dependsOn: ["", "b"] },
+    { path: "b", role: "dependency", owns: [42, "lib/**"] },
+    { path: "c", role: "primary", dependsOn: ["ghost"] },
+  ])
+  assert.equal(r.rows.length, 3) // a, b, c
+  assert.ok(r.warnings.some((w) => w.includes("invalid repo entry skipped")))
+  assert.ok(r.warnings.some((w) => w.includes("invalid dependsOn entry dropped")))
+  assert.ok(r.warnings.some((w) => w.includes("invalid owns entry dropped")))
+  assert.ok(r.warnings.some((w) => w.includes("unknown dependency ghost of c")))
+})
+
+test("REQ-005 R4: valid graph waves/cycles/shared-file preserved under invalid entries", () => {
+  const r = plan([
+    { path: "lib", role: "dependency", owns: ["lib/**"] },
+    null, "garbage",
+    { path: "app", role: "primary", dependsOn: ["lib"], owns: ["app/**"] },
+    { path: "app", role: "dup", owns: ["x"] }, // duplicate path
+  ])
+  assert.equal(r.waves.length, 2)
+  assert.deepEqual(r.waves[0], ["lib"])
+  assert.deepEqual(r.waves[1], ["app"])
+  assert.equal(r.duplicatePaths.length, 1)
+})

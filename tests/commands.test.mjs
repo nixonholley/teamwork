@@ -178,3 +178,90 @@ test("REQ-001 D8/D9/D11: status aggregates evidence gaps/blockers and shows curr
     assert.match(out, /First pending|first pending/)
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
+
+// R1: status adds a gap line per declared requirement with no evidence record
+test("REQ-001 R1: status flags every declared requirement missing evidence, not 'No evidence gaps'", async () => {
+  const dir = await fixture({
+    meta: {
+      version: 1, objective: "t", baseline: { revision: "r", date: "2026-12-18" },
+      repos: [],
+      requirements: [
+        { id: "REQ-001", acceptance: ["AC-001-1"], status: "planned" },
+        { id: "REQ-002", acceptance: ["AC-002-1"], status: "done" },
+      ],
+      gates: [],
+      evidence: [{ requirement: "REQ-002", command: "npm test", exitCode: 0, result: "pass", timeApprox: "1s", uncommitted: false, commits: [] }],
+    },
+  })
+  try {
+    const out = await runTw(dir, ["status"])
+    assert.match(out, /REQ-001: no evidence record/)
+    assert.match(out, /no evidence record — REQ-001/)
+    assert.doesNotMatch(out, /No evidence gaps or blockers/)
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+// R7: all-done status branch never labels an old approved gate as next approval
+test("REQ-001 R7: all-done status reports completion, not an old gate as next", async () => {
+  const dir = await fixture({
+    meta: {
+      version: 1, objective: "t", baseline: { revision: "r", date: "2026-12-18" },
+      repos: [],
+      requirements: [{ id: "REQ-001", acceptance: ["AC-001-1"], status: "done" }],
+      gates: [{ id: "g1", stage: "Development", scope: "REQ-001", baselineRevision: "r", approval: "user", date: "2026-12-18", invalidated: null }],
+      evidence: [{ requirement: "REQ-001", command: "npm test", exitCode: 0, result: "pass", timeApprox: "1s", uncommitted: false, commits: [] }],
+    },
+  })
+  try {
+    const out = await runTw(dir, ["status"])
+    assert.match(out, /All requirements marked done/)
+    assert.doesNotMatch(out, /Development gate — scope: REQ-001/)
+    assert.doesNotMatch(out, /first pending requirement/)
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+// R2: trace marks scope-matched gates with invalidated or blocked/flagged validation as invalid coverage
+test("REQ-003 R2: invalidated or blocked/flagged gate fails trace verdict", async () => {
+  for (const gate of [
+    { id: "g1", stage: "Development", scope: "REQ-001", baselineRevision: "r", approval: "user", date: "2026-12-18", invalidated: { reason: "rollback" } },
+    { id: "g2", stage: "Development", scope: "REQ-001", baselineRevision: "r", approval: "user", date: "2026-12-18", invalidated: null, validationResult: "blocked" },
+    { id: "g3", stage: "Development", scope: "REQ-001", baselineRevision: "r", approval: "user", date: "2026-12-18", invalidated: null, validationResult: "flagged" },
+  ]) {
+    const dir = await fixture({
+      meta: {
+        version: 1, objective: "t", baseline: { revision: "r", date: "2026-12-18" },
+        repos: [], requirements: [{ id: "REQ-001", acceptance: ["AC-001-1"], status: "done" }],
+        gates: [gate],
+        evidence: [{ requirement: "REQ-001", command: "npm test", exitCode: 0, result: "pass", timeApprox: "1s", uncommitted: false, commits: [] }],
+      },
+      reqsDoc: REQS_DOC,
+    })
+    try {
+      const out = await runTw(dir, ["trace", "REQ-001"])
+      assert.match(out, /gate not valid/)
+      assert.match(out, /INCOMPLETE/)
+      assert.doesNotMatch(out, /approved user 2026-12-18/)
+    } finally { await rm(dir, { recursive: true, force: true }) }
+  }
+})
+
+// R3: resume brief distinguishes recorded evidence from next-worker requirement; no old gate as next
+test("REQ-002 R3: resume brief separates recorded evidence from next-worker production", async () => {
+  const dir = await fixture({
+    narrative: "# Teamwork state\n\n## Next handoff\nSoftware Developer: fix the real bugs\n",
+    meta: {
+      version: 1, objective: "t", baseline: { revision: "r", date: "2026-12-18" },
+      repos: [],
+      requirements: [{ id: "REQ-001", acceptance: ["AC-001-1"], status: "done" }],
+      gates: [{ id: "g1", stage: "Development", scope: "REQ-001", baselineRevision: "r", approval: "user", date: "2026-12-18", invalidated: null }],
+      evidence: [{ requirement: "REQ-001", command: "npm test", exitCode: 0, result: "pass", timeApprox: "1s", uncommitted: false, commits: [] }],
+    },
+  })
+  try {
+    const out = await runTw(dir, ["resume"])
+    assert.match(out, /Recorded evidence/)
+    assert.match(out, /Next worker must produce new evidence/)
+    assert.match(out, /historical, not next/)
+    assert.doesNotMatch(out, /Required evidence: command, exit code, result, timeApprox, commits \(verified\), uncommitted work \(claim \+ actual\) — NONE recorded/)
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
